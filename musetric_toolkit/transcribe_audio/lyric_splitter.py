@@ -1,9 +1,6 @@
-import math
-
 UPPERCASE_SPLIT_MIN_LINE_DURATION = 1.2
 SOFT_PUNCT_SPLIT_MIN_WORDS = 6
-LONGEST_LINE_WORDS = 12
-LONGEST_LINE_SECONDS = 7.0
+LONGEST_LINE_SECONDS = 8.0
 SHORTEST_PART_WORDS = 2
 
 
@@ -68,24 +65,21 @@ def _split_words_on_capitalization(words: list[dict]) -> list[list[dict]]:
     return lines
 
 
-def _is_long_line(line: list[dict]) -> bool:
-    return (
-        len(line) > LONGEST_LINE_WORDS
-        or line[-1]["end"] - line[0]["start"] > LONGEST_LINE_SECONDS
-    )
+def _hold_and_rest(word: dict, following: dict) -> float:
+    start = following["start"]
+    return start - word["start"] + (start - word["end"])
 
 
 def _split_long_line(line: list[dict]) -> list[list[dict]]:
+    seconds = line[-1]["end"] - line[0]["start"]
     cuts = range(SHORTEST_PART_WORDS, len(line) - SHORTEST_PART_WORDS + 1)
-    if not cuts or not _is_long_line(line):
+    if not cuts or seconds <= LONGEST_LINE_SECONDS:
         return [line]
 
-    def hold(cut: int) -> float:
-        shorter_part = min(cut, len(line) - cut) / len(line)
-        seconds = line[cut]["start"] - line[cut - 1]["start"]
-        return seconds * math.sqrt(shorter_part)
+    def weight(cut: int) -> float:
+        return _hold_and_rest(line[cut - 1], line[cut]) * min(cut, len(line) - cut)
 
-    best = max(cuts, key=hold)
+    best = max(cuts, key=weight)
     return [*_split_long_line(line[:best]), *_split_long_line(line[best:])]
 
 
