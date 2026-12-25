@@ -53,7 +53,7 @@ class WhisperRuntime:
     def __init__(self, decoder: WhisperDecoder) -> None:
         self._decoder = decoder
 
-    def detect_language(self, audio: np.ndarray) -> str:
+    def detect_language(self, audio: np.ndarray) -> dict[str, float]:
         return self._decoder.detect_language(audio)
 
     def _run_ladder(
