@@ -262,7 +262,7 @@ class WhisperDecoder:
             chunks[-1]["timestamp"][1] = time
         return DecodeResult(span_text(chunks), chunks, [chunks])
 
-    def detect_language(self, audio: np.ndarray) -> str:
+    def detect_language(self, audio: np.ndarray) -> dict[str, float]:
         _, encoder_outputs = self._encode(audio)
         start = [[self._config.decoder_start_token_id]]
         with torch.inference_mode():
@@ -270,8 +270,9 @@ class WhisperDecoder:
                 encoder_outputs=encoder_outputs,
                 decoder_input_ids=torch.tensor(start, device=self._device),
             ).logits[0, 0]
-        best = max(
-            self._config.lang_to_id.items(),
-            key=lambda entry: float(logits[entry[1]]),
-        )
-        return best[0][2:-2]
+        languages = self._config.lang_to_id
+        shares = torch.softmax(logits[[*languages.values()]].double(), dim=0)
+        return {
+            token[2:-2]: share
+            for token, share in zip(languages, shares.tolist(), strict=True)
+        }
