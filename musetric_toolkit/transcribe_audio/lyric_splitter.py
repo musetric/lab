@@ -1,5 +1,8 @@
 UPPERCASE_SPLIT_MIN_LINE_DURATION = 1.2
 SOFT_PUNCT_SPLIT_MIN_WORDS = 6
+HELD_PUNCT_SPLIT_MIN_WORDS = 4
+HELD_PUNCT_REST_MIN_WORDS = 3
+HELD_WORD_SECONDS = 0.5
 LONGEST_LINE_SECONDS = 8.0
 SHORTEST_PART_WORDS = 2
 
@@ -65,6 +68,17 @@ def _split_words_on_capitalization(words: list[dict]) -> list[list[dict]]:
     return lines
 
 
+def _split_at_held_punct(line: list[dict]) -> list[list[dict]]:
+    for cut in range(
+        HELD_PUNCT_SPLIT_MIN_WORDS, len(line) - HELD_PUNCT_REST_MIN_WORDS + 1
+    ):
+        last = line[cut - 1]
+        held = line[cut]["start"] - last["start"]
+        if _ends_with_soft_punct(last["text"]) and held >= HELD_WORD_SECONDS:
+            return [line[:cut], *_split_at_held_punct(line[cut:])]
+    return [line]
+
+
 def _hold_and_rest(word: dict, following: dict) -> float:
     start = following["start"]
     return start - word["start"] + (start - word["end"])
@@ -92,7 +106,8 @@ def _split_segment(segment: dict) -> list[dict]:
         lines = [
             part
             for line in _split_words_on_capitalization(normalized_words)
-            for part in _split_long_line(line)
+            for held in _split_at_held_punct(line)
+            for part in _split_long_line(held)
         ]
         if len(lines) > 1:
             return [
