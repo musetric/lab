@@ -1,3 +1,4 @@
+import math
 from typing import NamedTuple
 
 import numpy as np
@@ -11,6 +12,7 @@ from musetric_toolkit.transcribe_audio.spectral_chunker import (
 
 class Compaction(NamedTuple):
     compacted: np.ndarray
+    voice: np.ndarray
     chunks: list[dict]
     mapping: list[tuple[float, float, float]]
 
@@ -49,6 +51,8 @@ def build_compaction(
     chunks: list[dict] = []
     mapping: list[tuple[float, float, float]] = []
     pad = np.zeros(js_round(seam_seconds * SAMPLE_RATE), dtype=audio.dtype)
+    voice = np.zeros_like(audio)
+    voice_end = 0
     cursor = 0.0
     for chunk in packed_chunks:
         chunk_start = cursor
@@ -63,6 +67,8 @@ def build_compaction(
                 mapping.append((cursor, cursor + seam_seconds, prev_end))
                 cursor += seam_seconds
             pieces.append(audio[lo:hi])
+            voice[lo:hi] = audio[lo:hi]
+            voice_end = max(voice_end, hi)
             duration = (hi - lo) / SAMPLE_RATE
             mapping.append((cursor, cursor + duration, lo / SAMPLE_RATE))
             cursor += duration
@@ -70,34 +76,38 @@ def build_compaction(
         if cursor > chunk_start:
             chunks.append({"start": chunk_start, "end": cursor})
     compacted = np.concatenate(pieces) if pieces else np.zeros(0, dtype=audio.dtype)
-    return Compaction(compacted, chunks, mapping)
+    return Compaction(compacted, voice[:voice_end], chunks, mapping)
 
 
 def map_time(
     compacted_seconds: float,
     mapping: list[tuple[float, float, float]],
+    *,
+    is_end: bool = False,
 ) -> float:
     if not mapping:
         return compacted_seconds
-    for comp_start, comp_end, original_start in mapping:
-        if compacted_seconds < comp_end:
-            offset = max(0.0, compacted_seconds - comp_start)
-            return original_start + offset
-    comp_start, comp_end, original_start = mapping[-1]
-    return original_start + (comp_end - comp_start)
+    index = next(
+        (
+            index
+            for index, (_, comp_end, _) in enumerate(mapping)
+            if compacted_seconds < comp_end
+            or (is_end and compacted_seconds == comp_end)
+        ),
+        len(mapping) - 1,
+    )
+    comp_start, comp_end, original_start = mapping[index]
+    inside = min(max(compacted_seconds, comp_start), comp_end)
+    following = mapping[index + 1][2] if index + 1 < len(mapping) else math.inf
+    return min(original_start + inside - comp_start, following)
 
 
-def _map_rounded(seconds: float, mapping: list[tuple[float, float, float]]) -> float:
-    return round_to(map_time(seconds, mapping), 3)
-
-
-def remap_segments_to_original(
-    segments: list[dict], mapping: list[tuple[float, float, float]]
+def map_words_to_song(
+    words: list[dict], mapping: list[tuple[float, float, float]]
 ) -> list[dict]:
-    for segment in segments:
-        segment["start"] = _map_rounded(segment["start"], mapping)
-        segment["end"] = _map_rounded(segment["end"], mapping)
-        for word in segment.get("words", []):
-            word["start"] = _map_rounded(word["start"], mapping)
-            word["end"] = _map_rounded(word["end"], mapping)
-    return segments
+    mapped = []
+    for word in words:
+        start = round_to(map_time(word["start"], mapping), 3)
+        end = round_to(map_time(word["end"], mapping, is_end=True), 3)
+        mapped.append({**word, "start": start, "end": max(start, end)})
+    return mapped

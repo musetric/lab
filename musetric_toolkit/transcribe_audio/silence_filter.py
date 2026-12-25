@@ -1,13 +1,14 @@
 import numpy as np
 
 _SILENCE_RMS_RATIO = 0.2
+_SHORTEST_SPAN_SECONDS = 0.3
 
 
 def _segment_rms(segment: dict, audio: np.ndarray, sample_rate: int) -> float:
-    start = int(max(0.0, segment["start"]) * sample_rate)
-    end = int(max(0.0, segment["end"]) * sample_rate)
-    if end <= start:
-        return 0.0
+    missing = _SHORTEST_SPAN_SECONDS - (segment["end"] - segment["start"])
+    margin = max(0.0, missing / 2)
+    start = int(max(0.0, segment["start"] - margin) * sample_rate)
+    end = int(max(0.0, segment["end"] + margin) * sample_rate)
     clip = audio[start:end].astype(np.float64)
     return float(np.sqrt(np.mean(np.square(clip)))) if clip.size else 0.0
 
