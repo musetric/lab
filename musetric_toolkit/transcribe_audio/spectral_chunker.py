@@ -10,14 +10,15 @@ _HOP = 256
 _WIN = 1024
 _BAND_HZ = (100, 8000)
 
-_FLATNESS_BREATH = 0.12
 _FLATNESS_TONAL = 0.08
 _SILENCE_ENERGY_RATIO = 0.15
-_MIN_PAUSE_SECONDS = 0.10
+_QUIET_ENERGY_RATIO = 0.3
+_MIN_PAUSE_SECONDS = 0.20
+_LULL_HALF_FRAMES = 7
+_SHORTEST_CHUNK_SECONDS = 6.0
 _MIN_VOICE_SECONDS = 0.40
 _REGION_BREAK_SECONDS = 1.2
 _DEFAULT_MAX_MIN_RATIO = 0.5
-_SILENCE_MAJORITY = 0.5
 
 
 def compute_features(audio: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -65,51 +66,60 @@ def _positive_median(energy: np.ndarray) -> float:
     return float(np.median(positives)) or 1e-6
 
 
-def _find_pauses(
-    energy: np.ndarray, flatness: np.ndarray, energy_median: float
-) -> list[dict]:
+def _longest_run(flags: np.ndarray) -> int:
+    longest = run = 0
+    for flag in flags:
+        run = run + 1 if flag else 0
+        longest = max(longest, run)
+    return longest
+
+
+def _find_pauses(energy: np.ndarray, energy_median: float) -> list[dict]:
+    quiet = energy < _QUIET_ENERGY_RATIO * energy_median
     silence = energy < _SILENCE_ENERGY_RATIO * energy_median
-    cuttable = (flatness >= _FLATNESS_BREATH) | silence
     pauses: list[dict] = []
-    index, total = 0, len(flatness)
+    index, total = 0, len(energy)
     while index < total:
-        if not cuttable[index]:
+        if not quiet[index]:
             index += 1
             continue
         end = index
-        while end < total and cuttable[end]:
+        while end < total and quiet[end]:
             end += 1
         duration = _frame_to_seconds(end - index)
         if duration >= _MIN_PAUSE_SECONDS:
-            run_flatness = flatness[index:end]
-            run_silence = silence[index:end]
-            silence_fraction = float(np.mean(run_silence))
-            if silence_fraction > _SILENCE_MAJORITY:
-                center = index + int(energy[index:end].argmin())
-                is_region_break = duration >= _REGION_BREAK_SECONDS
-            else:
-                center = index + int(run_flatness.argmax())
-                is_region_break = False
+            silent_seconds = _frame_to_seconds(_longest_run(silence[index:end]))
             pauses.append(
                 {
-                    "center": _frame_to_seconds(center),
-                    "score": float(run_flatness.mean()) * min(duration, 0.5)
-                    + silence_fraction,
-                    "is_region_break": is_region_break,
+                    "center": _frame_to_seconds(
+                        index + int(energy[index:end].argmin())
+                    ),
+                    "duration": duration,
+                    "is_region_break": silent_seconds >= _REGION_BREAK_SECONDS,
                 }
             )
         index = end
     return pauses
 
 
-def _arg_max(values: np.ndarray, start: int, end: int) -> int:
-    stretch = values[start:end]
-    return start + int(stretch.argmax()) if stretch.size else start
+def _quietest_lull(energy: np.ndarray, start: int, end: int) -> int:
+    levels = [
+        float(
+            np.mean(
+                energy[
+                    max(0, frame - _LULL_HALF_FRAMES) : frame + _LULL_HALF_FRAMES + 1
+                ]
+                ** 2
+            )
+        )
+        for frame in range(start, min(end, len(energy)))
+    ]
+    return start + int(np.argmin(levels)) if levels else start
 
 
 def _choose_cut(
     pauses: list[dict],
-    flatness: np.ndarray,
+    energy: np.ndarray,
     start: float,
     low: float,
     high: float,
@@ -119,12 +129,14 @@ def _choose_cut(
     ]
     if region_breaks:
         return min(region_breaks, key=lambda p: p["center"])["center"]
-    in_window = [p for p in pauses if low <= p["center"] <= high]
-    if in_window:
-        return max(in_window, key=lambda p: p["score"])["center"]
-    lo_frame, hi_frame = _seconds_to_frame(low), _seconds_to_frame(high)
-    if hi_frame > lo_frame:
-        return _frame_to_seconds(_arg_max(flatness, lo_frame, hi_frame))
+    for earliest in (low, start + _SHORTEST_CHUNK_SECONDS):
+        in_window = [p for p in pauses if earliest <= p["center"] <= high]
+        if in_window:
+            return max(in_window, key=lambda p: p["duration"])["center"]
+    if low < high:
+        return _frame_to_seconds(
+            _quietest_lull(energy, _seconds_to_frame(low), _seconds_to_frame(high))
+        )
     return high
 
 
@@ -141,7 +153,7 @@ def compute_chunks(
     if min_chunk is None:
         min_chunk = min(15.0, chunk_size * _DEFAULT_MAX_MIN_RATIO)
 
-    pauses = _find_pauses(energy, flatness, energy_median)
+    pauses = _find_pauses(energy, energy_median)
 
     min_voice = max(1, _seconds_to_frame(_MIN_VOICE_SECONDS))
 
@@ -166,7 +178,7 @@ def compute_chunks(
     while start < voiced_end - 0.5:
         low = start + min_chunk
         high = min(start + chunk_size, voiced_end)
-        cut = _choose_cut(pauses, flatness, start, low, high)
+        cut = _choose_cut(pauses, energy, start, low, high)
         chunks.append((round_to(start, 3), min(round_to(cut, 3), last_end)))
         start = max(next_anchor(_seconds_to_frame(cut)), cut + 0.1)
     return chunks
