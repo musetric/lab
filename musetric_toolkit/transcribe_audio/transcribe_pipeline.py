@@ -32,7 +32,8 @@ from musetric_toolkit.transcribe_audio.word_timing import lead_word_times
 CHUNK_SIZE_SECONDS = 30.0
 SEAM_SECONDS = 2.0
 SEGMENT_GAP_SECONDS = 1.0
-LANGUAGE_WINDOWS = 3
+LANGUAGE_WINDOWS = 7
+LANGUAGE_LEAD = 1.0
 DEFAULT_LANGUAGE = "en"
 DECODE_SHARE = 0.8
 REPAIR_SHARE = 0.95
@@ -95,13 +96,15 @@ def _rms(clip: np.ndarray) -> float:
 def resolve_language(compaction: Compaction, runtime: WhisperRuntime) -> str:
     clips = [_window(compaction.compacted, chunk) for chunk in compaction.chunks]
     loudest = sorted(clips, key=_rms, reverse=True)[:LANGUAGE_WINDOWS]
-    votes: collections.Counter[str] = collections.Counter()
+    sums: collections.defaultdict[str, float] = collections.defaultdict(float)
+    leader = DEFAULT_LANGUAGE
     for clip in loudest:
-        language = runtime.detect_language(clip)
-        votes[language] += 1
-        if votes[language] > len(loudest) / 2:
-            return language
-    return max(votes, key=lambda language: votes[language], default=DEFAULT_LANGUAGE)
+        for language, share in runtime.detect_language(clip).items():
+            sums[language] += share
+        leader, second = sorted(sums, key=lambda language: -sums[language])[:2]
+        if sums[leader] - sums[second] >= LANGUAGE_LEAD:
+            break
+    return leader
 
 
 def decode_chunks_pass(
