@@ -7,7 +7,7 @@ from musetric_toolkit.transcribe_audio.audio_compaction import (
     Compaction,
     build_compaction,
     compute_packed_chunks,
-    remap_segments_to_original,
+    map_words_to_song,
 )
 from musetric_toolkit.transcribe_audio.bunched_words import drop_bunched_words
 from musetric_toolkit.transcribe_audio.collapse_repair import (
@@ -158,11 +158,11 @@ def finalize_pass(compaction: Compaction, words: list[list[dict]]) -> list[dict]
         (word for window in words for word in _clean_words(window)),
         key=lambda word: word["start"],
     )
-    segments = group_words_into_segments(cleaned, SEGMENT_GAP_SECONDS)
-    segments = filter_silent_segments(segments, compaction.compacted, SAMPLE_RATE)
-    segments = filter_hallucinated_segments(segments)
-    segments = remap_segments_to_original(segments, compaction.mapping)
+    sung = map_words_to_song(cleaned, compaction.mapping)
+    segments = group_words_into_segments(sung, SEGMENT_GAP_SECONDS)
     segments = split_segments_by_lyrics(segments)
+    segments = filter_silent_segments(segments, compaction.voice, SAMPLE_RATE)
+    segments = filter_hallucinated_segments(segments)
     segments = filter_sign_off_segments(segments)
     segments = lead_word_times(segments)
     return build_payload_segments(segments)
