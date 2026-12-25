@@ -156,10 +156,10 @@ def finalize_pass(compaction: Compaction, words: list[list[dict]]) -> list[dict]
         key=lambda word: word["start"],
     )
     segments = group_words_into_segments(cleaned, SEGMENT_GAP_SECONDS)
+    segments = split_segments_by_lyrics(segments)
     segments = filter_silent_segments(segments, compaction.compacted, SAMPLE_RATE)
     segments = filter_hallucinated_segments(segments)
     segments = remap_segments_to_original(segments, compaction.mapping)
-    segments = split_segments_by_lyrics(segments)
     segments = filter_sign_off_segments(segments)
     segments = lead_word_times(segments)
     return build_payload_segments(segments)
