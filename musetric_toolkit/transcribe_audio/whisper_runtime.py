@@ -40,10 +40,12 @@ def _drop_caption_segments(result: DecodeResult) -> DecodeResult:
     if len(clean) == len(result.segments):
         return result
     chunks = [chunk for segment in clean for chunk in segment]
-    return DecodeResult(span_text(chunks), chunks, clean)
+    return DecodeResult(span_text(chunks), chunks, clean, result.is_looped)
 
 
 def _has_looped_segment(result: DecodeResult) -> bool:
+    if result.is_looped:
+        return True
     if not result.segments:
         return is_looped(result.text)
     return any(is_looped(span_text(segment)) for segment in result.segments)
@@ -81,7 +83,8 @@ class WhisperRuntime:
         aligned = self._decoder.decode_aligned(audio, language)
         aligned_words = count_words(aligned.text)
         better = (
-            aligned_words > words
+            not aligned.is_looped
+            and aligned_words > words
             and aligned_words / duration >= _ALIGNED_WORDS_PER_SECOND
             and not is_hallucination(aligned.text)
             and not is_looped(aligned.text)
@@ -116,11 +119,11 @@ class WhisperRuntime:
         return extract_words(result.chunks)
 
     def transcribe_aligned(self, audio: np.ndarray, language: str) -> list[dict]:
-        return extract_words(self._decoder.decode_aligned(audio, language).chunks)
+        aligned = self._decoder.decode_aligned(audio, language)
+        return [] if aligned.is_looped else extract_words(aligned.chunks)
 
     def transcribe_prompted(
         self, audio: np.ndarray, language: str, prompt: str
     ) -> list[dict]:
-        return extract_words(
-            self._decoder.decode_prompted(audio, language, prompt).chunks
-        )
+        prompted = self._decoder.decode_prompted(audio, language, prompt)
+        return [] if prompted.is_looped else extract_words(prompted.chunks)
