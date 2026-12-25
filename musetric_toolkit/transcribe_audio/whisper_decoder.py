@@ -10,6 +10,7 @@ from transformers import (
 )
 from transformers.modeling_outputs import BaseModelOutput
 
+from musetric_toolkit.transcribe_audio.decode_loop import StopAtLoop
 from musetric_toolkit.transcribe_audio.rounding import js_round, round_to
 from musetric_toolkit.transcribe_audio.spectral_chunker import SAMPLE_RATE
 from musetric_toolkit.transcribe_audio.whisper_segments import (
@@ -141,6 +142,7 @@ class DecodeResult:
     text: str = ""
     chunks: list[dict] = field(default_factory=list)
     segments: list[list[dict]] = field(default_factory=list)
+    is_looped: bool = False
 
 
 class WhisperDecoder:
@@ -193,7 +195,8 @@ class WhisperDecoder:
         prompt_length: int,
         return_timestamps: bool,
         **options,
-    ) -> tuple[list[int], list[float]]:
+    ) -> tuple[list[int], list[float], bool]:
+        stop = StopAtLoop(self._config.eos_token_id)
         positions, budget = decode_budget(audio.shape[0])
         features, encoder_outputs = self._encode(audio)
         tokens = generate_tokens(
@@ -203,14 +206,14 @@ class WhisperDecoder:
             encoder_outputs,
             language,
             return_timestamps=return_timestamps,
+            logits_processor=[stop],
             **{"max_new_tokens": budget, **options},
         )
-        return tokens, self._timed_tokens(
-            encoder_outputs, tokens, prompt_length, positions
-        )
+        times = self._timed_tokens(encoder_outputs, tokens, prompt_length, positions)
+        return tokens, times, stop.is_looped
 
     def _timestamped_result(
-        self, tokens: list[int], times: list[float]
+        self, tokens: list[int], times: list[float], is_looped: bool
     ) -> DecodeResult:
         begin = self._chunker.timestamp_begin
         prefix = next(
@@ -224,13 +227,15 @@ class WhisperDecoder:
             text,
             chunks,
             split_by_segments(kept, chunks, begin, TIME_PRECISION),
+            is_looped,
         )
 
     def decode_timestamped(
         self, audio: np.ndarray, language: str, guard: dict | None = None
     ) -> DecodeResult:
-        tokens, times = self._decode(audio, language, 3, True, **(guard or {}))
-        return self._timestamped_result(tokens, times)
+        return self._timestamped_result(
+            *self._decode(audio, language, 3, True, **(guard or {}))
+        )
 
     def decode_prompted(
         self, audio: np.ndarray, language: str, prompt: str
@@ -238,18 +243,19 @@ class WhisperDecoder:
         prompt_ids = self._tokenizer.get_prompt_ids(prompt)
         prompt_length = len(prompt_ids) + 3
         _, budget = decode_budget(audio.shape[0])
-        tokens, times = self._decode(
-            audio,
-            language,
-            prompt_length,
-            True,
-            prompt_ids=torch.from_numpy(prompt_ids).to(self._device),
-            max_new_tokens=min(budget, MAX_DECODER_POSITIONS - prompt_length),
+        return self._timestamped_result(
+            *self._decode(
+                audio,
+                language,
+                prompt_length,
+                True,
+                prompt_ids=torch.from_numpy(prompt_ids).to(self._device),
+                max_new_tokens=min(budget, MAX_DECODER_POSITIONS - prompt_length),
+            )
         )
-        return self._timestamped_result(tokens, times)
 
     def decode_aligned(self, audio: np.ndarray, language: str) -> DecodeResult:
-        tokens, times = self._decode(audio, language, 4, False)
+        tokens, times, is_looped = self._decode(audio, language, 4, False)
         chunks: list[dict] = []
         for token, time in zip(tokens, times, strict=True):
             piece = self._tokenizer.decode([token], skip_special_tokens=True)
@@ -260,7 +266,7 @@ class WhisperDecoder:
                 continue
             chunks[-1]["text"] += piece
             chunks[-1]["timestamp"][1] = time
-        return DecodeResult(span_text(chunks), chunks, [chunks])
+        return DecodeResult(span_text(chunks), chunks, [chunks], is_looped)
 
     def detect_language(self, audio: np.ndarray) -> str:
         _, encoder_outputs = self._encode(audio)
