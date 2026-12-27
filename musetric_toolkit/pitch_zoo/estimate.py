@@ -7,7 +7,7 @@ import torch
 
 SAMPLE_RATE = 16000
 FMIN_HZ = 50.0
-FMAX_HZ = 1100.0
+FMAX_HZ = 2000.0
 BRIDGE_CENTS = 100.0
 
 
