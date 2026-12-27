@@ -23,9 +23,9 @@ from musetric_toolkit.separate_audio.system_info import ensure_ffmpeg
 SAMPLE_RATE = 48000
 N_FFT = 16384
 HOP = 192
-BANDS = ((8192, 150.0), (4096, 600.0), (2048, 1600.0))
+BANDS = ((8192, 150.0), (4096, 600.0), (2048, 2000.0))
 FMIN_HZ = 50.0
-FMAX_HZ = 1600.0
+FMAX_HZ = 2000.0
 DB_RANGE = 58.0
 PAD_SECONDS = 0.2
 SEGMENT_SPAN_CENTS = 720.0
