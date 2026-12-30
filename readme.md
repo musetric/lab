@@ -1,11 +1,16 @@
 # Musetric Lab
 
-The lab of [Musetric](https://github.com/musetric/musetric): the reference of
-every processing step in torch, the export of the models to ONNX, and their
-training. Defects and ideas go to [musetric/musetric](https://github.com/musetric/musetric/issues);
+The lab of [Musetric](https://github.com/musetric/musetric) develops dataset
+tools, reference implementations in torch, model training and ONNX export.
+Defects and ideas go to [musetric/musetric](https://github.com/musetric/musetric/issues);
 the lab has no issues of its own.
 
-## Installation
+## Dataset tools
+
+The [data package](musetric_toolkit/data/readme.md) checks a local dataset
+without installing the model stack. Both packages share the workspace lock.
+
+## Model installation
 
 - An NVIDIA GPU on Linux or Windows on x86_64; torch is the CUDA 13.2 build of
   the PyTorch index.

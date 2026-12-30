@@ -1,0 +1,11 @@
+[project]
+name = "musetric-data"
+version = "0.0.1"
+requires-python = ">=3.11"
+
+[project.scripts]
+musetric-data = "musetric_data.main_cli:main_cli"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
