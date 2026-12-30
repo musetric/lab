@@ -81,3 +81,18 @@ A level drop of at least 3 dB takes priority. It is marked quiet below
 marks a strong estimate. Levels refer to the block with the loudest
 difference in the region. These flags locate passages for listening.
 They do not identify a sound or establish that a removal was safe.
+
+## Quiet passages with energy above 18 kHz
+
+`quiet.quiet_cut` accepts a 44100 Hz array of signed PCM24 values stored
+in int32, shaped as samples by channels. It selects runs of at least
+three seconds of steady low-level energy dominated by frequencies above
+18 kHz. Short frames check each channel individually. An audible-band
+transient or a change in level can interrupt the run.
+
+The preview leaves half a second untouched at each end of a run and
+fades the reduction over 200 ms. Listen to the returned candidate and
+the removed part around both boundaries. A stable spectrum can belong
+to an instrument or a vocal effect. Keep these trials separate from
+approved targets. The replay command checks the recorded boundaries
+and PCM digests.
