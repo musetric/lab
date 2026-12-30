@@ -12,6 +12,9 @@
 
 - `musetric_toolkit/data`: the independent `musetric-data` workspace package for dataset catalogs and file integrity. See its [readme](musetric_toolkit/data/readme.md) for the CPU-only commands.
 
+- `musetric_toolkit/stem_sources`: source preparation and acoustic measurements. Project settings, records and audio live outside the code repository.
+- `musetric_toolkit/stem_review`: [isolated stem review](musetric_toolkit/stem_review/readme.md), render checks and noise mixing.
+- `musetric_toolkit/stem_training`: [model training](musetric_toolkit/stem_training/readme.md) for the separation experiments.
 - `musetric_toolkit/separate_audio`: audio source separation (the one-pass student, MDX-Net for the distillation recipe, FFmpeg).
 - `musetric_toolkit/transcribe_audio`: the app's transcription step in torch: the same windows, repairs, filters and line cuts around Whisper.
 - `musetric_toolkit/rhythm_audio`: tempo, beat, and rhythm analysis.

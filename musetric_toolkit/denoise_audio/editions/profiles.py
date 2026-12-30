@@ -55,6 +55,7 @@ STEADY_CUT = {
     "d8325a1604ede7ee": steady_cut_d8325a_fn,
     "c5f7e73c6b17709e": steady_cut_c5f7e7_fn,
     "576061002ec7396b": steady_cut_576061_fn,
+    "a6110efde717": steady_cut_576061_fn,
 }
 
 FIXED_LINES = {
