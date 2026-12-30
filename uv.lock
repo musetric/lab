@@ -11,6 +11,10 @@ supported-markers = [
 ]
 
 [manifest]
+members = [
+    "musetric-data",
+    "musetric-lab",
+]
 overrides = [{ name = "onnxruntime", marker = "sys_platform == 'no-such-platform'" }]
 
 [[package]]
@@ -605,6 +609,11 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/da/28/6951f7fb67bc0a4e184a6b38ab71a92d9ba58080b27a77d3e2fb0be5998f/msgpack-1.1.2-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:d62ce1f483f355f61adb5433ebfd8868c5f078d1a52d042b0a998682b4fa8c27", size = 422910, upload-time = "2025-10-08T09:15:41.505Z" },
     { url = "https://files.pythonhosted.org/packages/15/86/d0071e94987f8db59d4eeb386ddc64d0bb9b10820a8d82bcd3e53eeb2da6/msgpack-1.1.2-cp314-cp314t-win_amd64.whl", hash = "sha256:5a46bf7e831d09470ad92dff02b8b1ac92175ca36b087f904a0519857c6be3ff", size = 85772, upload-time = "2025-10-08T09:15:43.954Z" },
 ]
+
+[[package]]
+name = "musetric-data"
+version = "0.0.1"
+source = { editable = "musetric_toolkit/data" }
 
 [[package]]
 name = "musetric-lab"

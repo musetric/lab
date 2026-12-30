@@ -29,6 +29,7 @@ dependencies = [
 [project.scripts]
 musetric-denoise = "musetric_toolkit.denoise_audio.main_cli:main_cli"
 musetric-multitracks = "musetric_toolkit.multitracks.main_cli:main_cli"
+musetric-split-delay = "musetric_toolkit.split_delay.main_cli:main_cli"
 musetric-separate = "musetric_toolkit.separate_audio.main_cli:main_cli"
 musetric-transcribe = "musetric_toolkit.transcribe_audio.main_cli:main_cli"
 musetric-rhythm = "musetric_toolkit.rhythm_audio.main_cli:main_cli"
@@ -47,6 +48,9 @@ environments = [
     "sys_platform == 'win32' and platform_machine == 'AMD64'",
 ]
 override-dependencies = ["onnxruntime; sys_platform == 'no-such-platform'"]
+
+[tool.uv.workspace]
+members = ["musetric_toolkit/data"]
 
 [[tool.uv.index]]
 name = "pytorch-cu132"
@@ -83,6 +87,7 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["musetric_toolkit"]
+exclude = ["/musetric_toolkit/data"]
 
 [tool.black]
 target-version = ["py313"]
