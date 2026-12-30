@@ -17,6 +17,8 @@ dependencies = [
     "hf-xet==1.5.1",
     "beat-this==1.1.0",
     "soundfile==0.14.0",
+    "scipy==1.16.3",
+    "pillow==12.0.0",
     "nnAudio==0.3.4",
     "librosa==0.11.0",
     "onnxruntime-gpu==1.31.1",
@@ -27,6 +29,8 @@ dependencies = [
 ]
 
 [project.scripts]
+musetric-stem-training = "musetric_toolkit.stem_training.main_cli:main_cli"
+musetric-stem-review = "musetric_toolkit.stem_review.main_cli:main_cli"
 musetric-denoise = "musetric_toolkit.denoise_audio.main_cli:main_cli"
 musetric-multitracks = "musetric_toolkit.multitracks.main_cli:main_cli"
 musetric-split-delay = "musetric_toolkit.split_delay.main_cli:main_cli"

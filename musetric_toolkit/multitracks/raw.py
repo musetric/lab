@@ -10,7 +10,7 @@ import numpy as np
 
 from musetric_toolkit.denoise_audio.audio_io import decoded, pcm_hash, save_results
 from musetric_toolkit.denoise_audio.parameters import RATE
-from musetric_toolkit.multitracks import raw_rebuild
+from musetric_toolkit.multitracks import raw_edits, raw_rebuild
 from musetric_toolkit.multitracks.noise import audio_of, options, select
 
 
@@ -59,14 +59,22 @@ def main_cli(argv: list[str] | None = None) -> None:
         help="Stop before subtracting monitor or filtering",
     )
     parser.add_argument(
+        "--apply-edits",
+        action="store_true",
+        help="Replay manual changes, requiring exact PCM before and after editing",
+    )
+    parser.add_argument(
         "--require-exact",
         action="store_true",
-        help="Check all pre-edit layers after writing",
+        help="Check the selected stage against the archived layer hashes",
     )
     args = options(parser, argv)
-    spec = select(args.dataset, "processing", args.track).get("raw_rebuild")
+    row = select(args.dataset, "processing", args.track)
+    spec = row.get("raw_rebuild")
     if not spec:
         parser.error("This track has no raw role recipe")
+    if args.apply_edits and (args.role_only or not spec.get("layers_after_manual")):
+        parser.error("--apply-edits requires a filtered track with archived edits")
     if args.monitor and (args.role_only or not spec["requires_monitor_subtraction"]):
         parser.error("This reconstruction does not take a monitor input")
     pcm = raw_rebuild.rebuild(spec, args.archive)
@@ -103,7 +111,26 @@ def main_cli(argv: list[str] | None = None) -> None:
             archive=matches,
             details=result.details,
         )
-        if not all(matches.values()):
+        if args.apply_edits:
+            layers["cleaned"], layers["taken"] = raw_edits.repair(
+                row, audio, result.remainder, result.estimate
+            )
+            after = {
+                "input": hashes["input"],
+                "cleaned": pcm_hash(layers["cleaned"]),
+                "taken": pcm_hash(layers["taken"]),
+            }
+            report.update(
+                stage="after_manual",
+                before_manual_pcm_s32le_sha256=hashes,
+                pcm_s32le_sha256=after,
+                archive={
+                    k: h == spec["layers_after_manual"][k]["pcm_s32le_sha256"]
+                    for k, h in after.items()
+                },
+                applied_edits=spec["manual_repair_count"],
+            )
+        elif not all(matches.values()):
             logging.warning("One or more pre-edit layers differ from the archive")
     save_results(args.output, RATE, layers, report, flac=args.flac24)
     if args.require_exact and not all(report.get("archive", {}).values()):
