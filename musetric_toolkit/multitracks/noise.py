@@ -1,24 +1,24 @@
-# ruff: noqa: C901, PLC0415
+# ruff: noqa: PLC0415
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import logging
-import math
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
 import soundfile as sf
 
+from musetric_toolkit.denoise_audio.audio_io import digest, save_results
+from musetric_toolkit.denoise_audio.parameters import RATE, SCALE, SPILL_REST
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-RATE = 44100
-MINIMUM_SECONDS = 4
+__all__ = ["RATE", "SCALE", "main_cli", "separate"]
 MAXIMUM_CHANNELS = 2
-SCALE = 2**23
 
 
 def read_rows(root: Path, name: str) -> Iterator[dict]:
@@ -32,16 +32,15 @@ def select(root: Path, name: str, key: str) -> dict:
     return entry
 
 
-def digest(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
-
-
 def audio_of(root: Path, track: str) -> tuple[dict, np.ndarray]:
     info = select(root, "files", track)
     path = (root / info["path"]).resolve(strict=True)
-    if not path.is_relative_to(root.resolve()) or path.suffix != ".flac":
-        raise ValueError("Use a local dataset checkout and a FLAC track")
+    if not path.is_relative_to(root.resolve()) or path.suffix.lower() not in {
+        ".flac",
+        ".mp3",
+        ".wav",
+    }:
+        raise ValueError("Use a local dataset checkout and local audio")
     if digest(path) != info["sha256"]:
         raise ValueError("File hash mismatch")
     signal, rate = sf.read(path, always_2d=True, dtype="float64")
@@ -53,98 +52,6 @@ def audio_of(root: Path, track: str) -> tuple[dict, np.ndarray]:
     if signal.shape[1] > MAXIMUM_CHANNELS or not np.isfinite(signal).all():
         raise ValueError("Expected finite mono or stereo samples")
     return info, signal
-
-
-def estimate_bleed(
-    root: Path, info: dict, audio: np.ndarray, event: dict
-) -> tuple[np.ndarray, dict]:
-    from musetric_toolkit.multitracks import headphone_band
-
-    other, band = audio_of(root, event["related_track"])
-    if (
-        other["role"] != "instrumental"
-        or other["kind"] != "aligned"
-        or other["recording"] != info["recording"]
-        or other["sample_rate"] != RATE
-        or len(band) != len(audio)
-        or info["kind"] != "aligned"
-    ):
-        raise ValueError("The reference must be the matching aligned accompaniment")
-    rests = sorted(
-        (r["start_s"], r["end_s"])
-        for r in read_rows(root, "events")
-        if r["track"] == info["id"]
-        and "vocal_rest" in r["attributes"]
-        and r["sha256"] == info["sha256"]
-        and r["end_s"] is not None
-        and r["end_s"] - r["start_s"] > headphone_band.SHORTEST_REST
-    )
-    if not rests:
-        raise ValueError("No measured vocal rests for the reference fit")
-    recording = np.rint(audio.T * SCALE).astype(np.int64)
-    _, _, leak, account = headphone_band.three_layers(
-        recording, recording, band.T.astype(np.float32), rests
-    )
-    return leak.T.astype(np.float64) / SCALE, dict(
-        rests=rests, reference_sha256=other["sha256"], fits=account
-    )
-
-
-def estimate(
-    root: Path, info: dict, audio: np.ndarray, event: dict, method: str
-) -> tuple[np.ndarray, dict]:
-    rate = info["sample_rate"]
-    if len(audio) < MINIMUM_SECONDS * rate:
-        raise ValueError("Full-track methods require at least four seconds")
-    if method == "hum50":
-        from musetric_toolkit.multitracks.without_hum import without_hum
-
-        mono = audio.mean(1)
-        estimated = mono - without_hum(mono, rate)
-        return np.repeat(estimated[:, None], audio.shape[1], axis=1), dict(
-            mains_hz=50, mode="mid"
-        )
-    if rate != RATE:
-        raise ValueError("This method requires a 44100 Hz track")
-    if method == "steady":
-        from musetric_toolkit.multitracks.conditioning import corrected_cut
-
-        plan = select(root, "processing", info["id"])
-        if plan["noise_target_sha256"] != info["sha256"]:
-            raise ValueError("Processing recipe targets different audio")
-
-        def reference(key: str) -> np.ndarray:
-            entry, sound = audio_of(root, key)
-            if entry["recording"] != info["recording"] or entry["sample_rate"] != rate:
-                raise ValueError("Reference rest has a different recording or rate")
-            return sound
-
-        return corrected_cut(audio, rate, plan["noise_settings"], reference)
-    if method == "floor":
-        from musetric_toolkit.multitracks.noise_floor import noise_of
-
-        result = noise_of(audio, rate, sings=info["role"] != "instrumental")
-        return result.noise, result.told
-    if method == "fixed_lines":
-        from musetric_toolkit.multitracks.fixed_lines import cut
-
-        tones = tuple(event["fit_hz"])
-        if not tones or not all(math.isfinite(x) and 0 < x < rate / 2 for x in tones):
-            raise ValueError("No valid frequencies to fit")
-        estimate, decisions = cut(audio, rate, tones)
-        return estimate, dict(lines=decisions)
-    if method == "bleed":
-        return estimate_bleed(root, info, audio, event)
-    raise ValueError("Unknown noise method")
-
-
-def save_wave(folder: Path, name: str, audio: np.ndarray, rate: int) -> str:
-    target = folder / (name + ".wav")
-    sf.write(target, audio, rate, format="WAV", subtype="DOUBLE")
-    written, written_rate = sf.read(target, always_2d=True, dtype="float64")
-    if written_rate != rate or not np.array_equal(written, audio):
-        raise ValueError("Round trip changed samples")
-    return digest(target)
 
 
 def window(event: dict, audio: np.ndarray) -> np.ndarray:
@@ -160,7 +67,98 @@ def window(event: dict, audio: np.ndarray) -> np.ndarray:
     return audio[start:end]
 
 
-def separate(root: Path, output: Path, row: dict, method: str) -> dict:
+def companion(
+    root: Path, info: dict, key: str, expected: str | None = None
+) -> tuple[dict, np.ndarray]:
+    entry, sound = audio_of(root, key)
+    if (
+        entry["recording"] != info["recording"]
+        or entry["sample_rate"] != info["sample_rate"]
+    ):
+        raise ValueError("Reference has a different recording or sample rate")
+    if expected and expected != entry["sha256"]:
+        raise ValueError("Reference hash mismatch")
+    return entry, sound
+
+
+def donors_for(
+    root: Path, info: dict, params: dict
+) -> tuple[tuple[np.ndarray, ...], list[str]]:
+    item = params.get("borrowed_rests")
+    if not item:
+        return (), []
+    entries = item if isinstance(item, list) else [item]
+    sounds, hashes, settings = [], [], []
+    for row in entries:
+        copy = row.copy()
+        key = copy.pop("track")
+        meta, sound = companion(root, info, key, copy.pop("sha256", None))
+        hashes.append(meta["sha256"])
+        sounds.append(sound)
+        settings.append(copy)
+    params["borrowed_rests"] = settings if isinstance(item, list) else settings[0]
+    return tuple(sounds), hashes
+
+
+def estimate(
+    root: Path, info: dict, audio: np.ndarray, event: dict, method: str
+) -> tuple[dict, dict]:
+    from musetric_toolkit.denoise_audio.inference import Inputs, denoise
+
+    params = {}
+    band = None
+    evidence = {}
+    if method in ("steady", "combined", "bleed"):
+        plan = select(root, "processing", info["id"])
+        if method != "bleed":
+            if plan["noise_target_sha256"] != info["sha256"]:
+                raise ValueError("Processing recipe targets different audio")
+            params = {k: v for k, v in plan["noise_settings"].items() if v is not None}
+        if method != "steady":
+            fit = plan.get("bleed_settings") or {}
+            key = event["related_track"]
+            if key != fit.get("reference", key):
+                raise ValueError("Reference changed")
+            other, band = companion(root, info, key, fit.get("reference_sha256"))
+            if (
+                other["role"] != "instrumental"
+                or other["kind"] != "aligned"
+                or info["kind"] != "aligned"
+            ):
+                raise ValueError("Expected aligned voice and accompaniment")
+            evidence["reference_sha256"] = other["sha256"]
+            rests = sorted(
+                [r["start_s"], r["end_s"]]
+                for r in read_rows(root, "events")
+                if r["track"] == info["id"]
+                and "vocal_rest" in r["attributes"]
+                and r["sha256"] == info["sha256"]
+                and r["end_s"] is not None
+                and r["end_s"] - r["start_s"] > SPILL_REST
+            )
+            if fit and rests != fit["vocal_rests_s"]:
+                raise ValueError("Rest events and reference settings disagree")
+            params["vocal_rests_s"] = rests
+    if method == "floor":
+        params = {"vocal": info["role"] != "instrumental"}
+    if method == "fixed_lines":
+        params = {"fit_hz": event["fit_hz"]}
+    donors, evidence["donor_sha256"] = donors_for(root, info, params)
+    result = denoise(
+        audio,
+        info["sample_rate"],
+        method,
+        parameters=params,
+        inputs=Inputs(band, donors),
+    )
+    return result.arrays(), {**result.details, **evidence}
+
+
+def separate(
+    root: Path, output: Path, row: dict, method: str, *, flac: bool = False
+) -> dict:
+    if output.resolve().is_relative_to(root.resolve()):
+        raise ValueError("Keep generated output outside the dataset")
     if method not in row["method_ids"]:
         raise ValueError("The event has no recipe for this method")
     if row["target"] == "recipe":
@@ -169,53 +167,52 @@ def separate(root: Path, output: Path, row: dict, method: str) -> dict:
     rate = info["sample_rate"]
     if row["sha256"] != info["sha256"] or row["sample_rate"] != rate:
         raise ValueError("Event and file are from different versions")
-    report = {
-        "event": row["id"],
-        "audio_sha256": info["sha256"],
-        "method": method,
-        "sample_rate": rate,
-        "restrictions": row["restrictions"],
-    }
+    report = dict(
+        event=row["id"],
+        audio_sha256=info["sha256"],
+        method=method,
+        sample_rate=rate,
+        restrictions=row["restrictions"],
+    )
     if method == "window":
         layers = {"excerpt": window(row, audio)}
     else:
-        layer, details = estimate(root, info, audio, row, method)
-        if layer.shape != audio.shape or not np.isfinite(layer).all():
-            raise ValueError("Invalid noise estimate")
-        removed = np.rint(layer * SCALE) / SCALE
-        kept = audio - removed
-        if not np.array_equal(kept + removed, audio):
-            raise ValueError("The two layers do not sum to the input")
-        layers = {"estimate": removed, "remainder": kept}
-        report.update(details=diagnostics(details), exact_sum=True)
-    payload = json.dumps(report, allow_nan=False, default=scalar)
-    output.mkdir(parents=True, exist_ok=False)
-    files = {key: save_wave(output, key, layer, rate) for key, layer in layers.items()}
-    result = {**json.loads(payload), "output_sha256": files}
-    (output / "receipt.json").write_text(
-        json.dumps(result, indent=2) + "\n", encoding="utf-8"
+        layers, details = estimate(root, info, audio, row, method)
+        report.update(details=details, exact_sum=details["exact_sum"])
+    return save_results(output, rate, layers, report, flac=flac)
+
+
+def options(
+    parser: argparse.ArgumentParser, argv: list[str] | None
+) -> argparse.Namespace:
+    parser.add_argument(
+        "output", type=Path, help="New output directory outside the dataset"
     )
-    return result
+    parser.add_argument(
+        "--log-level", choices=["debug", "info", "warn", "error"], default="info"
+    )
+    parser.add_argument(
+        "--flac24", action="store_true", help="Require lossless 24-bit FLAC output"
+    )
+    parser.add_argument(
+        "--device",
+        choices=["cpu", "cuda"],
+        default=os.environ.get("MUSETRIC_DENOISE_DEVICE", "cpu"),
+    )
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=args.log_level.upper())
+    if (
+        args.output.resolve().is_relative_to(args.dataset.resolve())
+        or args.output.exists()
+    ):
+        parser.error("Use a new directory outside the dataset")
+    os.environ["MUSETRIC_DENOISE_DEVICE"] = args.device
+    if getattr(args, "method", None) != "window":
+        from musetric_toolkit.denoise_audio.tensors import DEVICE
 
-
-def diagnostics(value: object) -> object:
-    if isinstance(value, dict):
-        return {key: diagnostics(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [diagnostics(item) for item in value]
-    if isinstance(value, (np.ndarray, np.generic)):
-        return diagnostics(scalar(value))
-    if isinstance(value, float) and not math.isfinite(value):
-        return None
-    return value
-
-
-def scalar(value: object) -> object:
-    if isinstance(value, np.generic):
-        return value.item()
-    if isinstance(value, np.ndarray):
-        return value.tolist()
-    raise TypeError(type(value).__name__)
+        if str(DEVICE) != args.device:
+            parser.error("Select the backend in a fresh process")
+    return args
 
 
 def main_cli(argv: list[str] | None = None) -> None:
@@ -225,20 +222,20 @@ def main_cli(argv: list[str] | None = None) -> None:
     parser.add_argument("dataset", type=Path)
     parser.add_argument("event", help="ID from metadata/events.jsonl")
     parser.add_argument(
-        "method", choices=["window", "steady", "floor", "fixed_lines", "hum50", "bleed"]
+        "method",
+        choices=[
+            "window",
+            "steady",
+            "floor",
+            "fixed_lines",
+            "hum50",
+            "bleed",
+            "combined",
+        ],
     )
-    parser.add_argument(
-        "output", type=Path, help="New output directory outside the dataset"
-    )
-    parser.add_argument(
-        "--log-level", choices=["debug", "info", "warn", "error"], default="info"
-    )
-    args = parser.parse_args(argv)
-    logging.basicConfig(level=args.log_level.upper())
-    if args.output.resolve().is_relative_to(args.dataset.resolve()):
-        parser.error("Keep generated output outside the dataset")
+    args = options(parser, argv)
     row = select(args.dataset, "events", args.event)
-    report = separate(args.dataset, args.output, row, args.method)
+    report = separate(args.dataset, args.output, row, args.method, flac=args.flac24)
     logging.info("Outputs for %s %s", args.event, report["output_sha256"])
 
 

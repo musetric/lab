@@ -7,8 +7,8 @@ from unittest.mock import patch
 import numpy as np
 import soundfile as sf
 
+from musetric_toolkit.denoise_audio.cut_songs import given_to_the_noise
 from musetric_toolkit.multitracks import noise, stems
-from musetric_toolkit.multitracks.cut_songs import given_to_the_noise
 
 
 class ReplayTests(unittest.TestCase):
@@ -73,9 +73,14 @@ class ReplayTests(unittest.TestCase):
 
     def test_recombination(self) -> None:
         out = self.root / "layers"
-        estimate = self.audio / 3
+        estimate = np.rint(self.audio * noise.SCALE / 3) / noise.SCALE
         with patch.object(
-            noise, "estimate", return_value=(estimate, {"level": np.nan})
+            noise,
+            "estimate",
+            return_value=(
+                {"estimate": estimate, "remainder": self.audio - estimate},
+                {"level": np.nan, "exact_sum": True},
+            ),
         ):
             report = noise.separate(self.dataset, out, self.event, "steady")
         self.assertIsNone(report["details"]["level"])
