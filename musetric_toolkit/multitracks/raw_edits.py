@@ -57,7 +57,6 @@ def repair(
     cleaned: np.ndarray,
     taken: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Transfer the documented bands only between verified archive layers."""
     operations = _operations(row)
     spec = row["raw_rebuild"]
     before, after = spec["layers_before_manual"], spec["layers_after_manual"]

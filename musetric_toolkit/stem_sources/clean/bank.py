@@ -371,7 +371,7 @@ def dry_sets() -> list[dict]:  # noqa: C901
     )[:MOST_WHISPERS]:
         add(
             "whisper",
-            "Thorsten Müller",
+            "Thorsten M\u00fcller",
             False,
             path,
             "a recording chamber, by its page; nobody has listened",

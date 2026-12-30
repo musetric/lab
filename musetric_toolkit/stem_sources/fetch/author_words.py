@@ -30,7 +30,7 @@ OTHER_KINDS = re.compile(
 )
 WORDS = re.compile(
     "(?<![A-Za-z])(?:(?:A\\.?I\\.?|KI|LLMs?)(?![A-Za-z])|(?i:"
-    "artificial intelligence|k(?:ü|ue)nstliche "
+    "artificial intelligence|k(?:\u00fc|ue)nstliche "
     "intelligenz|machine[- "
     "]learning|(?:to|be|been|for|not|or) "
     "train(?:ed|ing)?|training (?:data|set|an?y? |of "
