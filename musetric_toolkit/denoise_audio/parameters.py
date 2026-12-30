@@ -25,6 +25,7 @@ STEADY = {
     "borrowed_rests": None,
 }
 DEFAULTS = {
+    "leakage": {"preparation": None},
     "steady": STEADY,
     "floor": {"vocal": True},
     "fixed_lines": {"profile": DEFAULT_PROFILE, "fit_hz": []},

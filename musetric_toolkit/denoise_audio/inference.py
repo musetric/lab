@@ -9,6 +9,7 @@ from scipy.signal import resample_poly
 from musetric_toolkit.denoise_audio import tensors
 from musetric_toolkit.denoise_audio.conditioning import corrected_cut
 from musetric_toolkit.denoise_audio.editions.profiles import FIXED_LINES, STEADY_CUT
+from musetric_toolkit.denoise_audio.leakage import remove_leakage
 from musetric_toolkit.denoise_audio.noise_floor import noise_of
 from musetric_toolkit.denoise_audio.parameters import (
     MAX_CHANNELS,
@@ -126,6 +127,10 @@ def run_method(
             )
 
         audio, bleed, prep = prepare_spill(audio, assets.reference, assets.preparation)
+    if method == "leakage":
+        if assets.reference is None:
+            raise ValueError("Missing synchronized accompaniment")
+        return remove_leakage(audio, assets.reference, p["preparation"])
     noise, details = cut_layer(audio, rate, method, p, assets.donors)
     if assets.preparation is not None:
         details = {"background": details, "preparation": prep}
@@ -175,11 +180,15 @@ def denoise(  # noqa: C901
         raise ValueError("Frame instructions require 44100 Hz")
     if source.donors and method not in ("steady", "combined"):
         raise ValueError("Donors require steady or combined mode")
-    requires = method in ("bleed", "combined") or source.preparation is not None
+    requires = (
+        method in ("bleed", "combined", "leakage") or source.preparation is not None
+    )
     if requires != (source.reference is not None):
-        raise ValueError("Supply a reference only for bleed, combined or pre-cleaning")
+        raise ValueError(
+            "Supply a reference only for leakage, bleed, combined or pre-cleaning"
+        )
     target = rate if method == "hum50" and rate % MAINS_HZ == 0 else RATE
-    if source.preparation is not None and rate != target:
+    if (source.preparation is not None or method == "leakage") and rate != target:
         raise ValueError("Reference preparation requires native 44100 Hz samples")
     assets = Inputs(
         reference_for(signal, source, rate, target) if requires else None,

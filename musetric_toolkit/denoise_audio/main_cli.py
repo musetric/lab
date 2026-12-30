@@ -26,7 +26,9 @@ def main_cli(argv: list[str] | None = None) -> None:
         help="JSON object with method settings in seconds, Hz and dB",
     )
     parser.add_argument(
-        "--reference", type=Path, help="Aligned accompaniment for bleed or combined"
+        "--reference",
+        type=Path,
+        help="Aligned band for leakage (automatic, 44100 Hz), bleed or combined",
     )
     parser.add_argument(
         "--donor",
