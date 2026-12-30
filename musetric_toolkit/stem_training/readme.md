@@ -44,6 +44,13 @@ to inspect its options, including `train-loudness` for the noise model.
   directory resumes its saved plan. Create a file named `STOP` there to
   stop after the current step.
 
+## Diagnostics
+
+The [diagnostic functions](diagnostics/readme.md) check prepared signals,
+compare predicted roles with reference stems, build validation folds by
+singer and summarize training logs. They run on CPU with caller-supplied
+arrays and manifests.
+
 ## Mobile ONNX export
 
 Use the `export` dependency group and a song U-Net checkpoint. The phone
