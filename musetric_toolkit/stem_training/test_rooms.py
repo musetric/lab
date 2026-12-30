@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from musetric_toolkit.stem_training import rooms
+from musetric_toolkit.denoise_audio import rooms
 
 RATE, STEP_S = (44100, 0.01)
 

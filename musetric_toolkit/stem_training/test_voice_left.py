@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import pathlib
 import tempfile
 import types
@@ -18,6 +19,11 @@ def sound(seed: int) -> torch.Tensor:
 
 
 class VoiceLeftTests(unittest.TestCase):
+
+    def use_clips(self, rows: list[dict]) -> None:
+        catalog = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (catalog / "voice_left.json").write_text(json.dumps(rows), encoding="utf-8")
+        self.enterContext(mock.patch.object(voice_left, "CATALOG", catalog))
 
     def test_what_is_missing_from_the_voices_is_what_is_told(self) -> None:
         voice, band = (sound(0), sound(1))
@@ -58,14 +64,10 @@ class VoiceLeftTests(unittest.TestCase):
                     ]
                 )
 
-            with (
-                mock.patch.object(voice_left, "FOLDER", folder),
-                mock.patch.object(
-                    voice_left,
-                    "LISTED",
-                    [{"song": "one", "file": "one.npy", "sha256": sha, "cliff": True}],
-                ),
-            ):
+            self.use_clips(
+                [{"song": "one", "file": "one.npy", "sha256": sha, "cliff": True}]
+            )
+            with mock.patch.object(voice_left, "FOLDER", folder):
                 rows = voice_left.measured(
                     types.SimpleNamespace(separate=separate), torch.device("cpu")
                 )
@@ -85,10 +87,11 @@ class VoiceLeftTests(unittest.TestCase):
                 voice_left.clip_of({"song": "one", "file": "one.npy", "sha256": "0"})
 
     def test_networks_are_told_beside_their_partner(self) -> None:
+        self.use_clips([dict(song=f"clip-{i}", cliff=i in range(7)) for i in range(16)])
         nets = {
             name: {
                 (listed["song"], level): left - level + listed["cliff"]
-                for listed in voice_left.LISTED
+                for listed in voice_left.listings()
                 for level in voice_left.LEVELS
             }
             for name, left in (("partner", 10), ("new", 8))

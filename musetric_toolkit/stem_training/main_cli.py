@@ -10,7 +10,8 @@ from pathlib import Path
 def main_cli(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description=(
-            "Check prepared stems, train a separator on CUDA or " "split a local mix."
+            "Check prepared stems, train a separator, split a local mix "
+            "or export a song U-Net for phones."
         )
     )
     parser.add_argument(
@@ -24,7 +25,7 @@ def main_cli(argv: list[str] | None = None) -> None:
     )
     parser.add_argument(
         "command",
-        choices=("verify", "train", "separate", "train-loudness"),
+        choices=("verify", "train", "separate", "train-loudness", "export"),
         help="Pass --help after the command for its options",
     )
     parser.add_argument("options", nargs=argparse.REMAINDER)
@@ -52,6 +53,10 @@ def main_cli(argv: list[str] | None = None) -> None:
             "--list", type=Path, help="Read this song list instead of songs.json"
         )
         say(json.dumps(verify(verify_parser.parse_args(args.options).list)))
+    elif args.command == "export":
+        from musetric_toolkit.stem_training import export  # noqa: PLC0415
+
+        export.main(args.options)
     elif args.command == "separate":
         from musetric_toolkit.stem_training import separate  # noqa: PLC0415
 

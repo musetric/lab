@@ -11,7 +11,9 @@ For a selection from `raw_rebuild`, run
 `python -m musetric_toolkit.multitracks.main_cli raw DATASET TRACK ARCHIVE OUTPUT`.
 Add `--apply-edits` for the edited stage. This checks the input PCM
 and both resulting layers. An estimated headphone signal can differ
-from the archived monitor.
+from the archived monitor. Use the matching monitor and explicit
+`--apply-rounding` only where the record supplies a verified correction
+for CPU computation differences. This step precedes any manual edits.
 
 ## Listening comparisons
 
@@ -37,3 +39,45 @@ only audio and metadata cleared for that session.
 approved segment. It verifies source digests and scales the pair.
 Reserve evaluation material before choosing sources and preserve
 the recipe alongside the split.
+
+## Verify a comparison
+
+Run `musetric-stem-review compare INPUT OURS REFERENCE OUTPUT` on a
+common timeline. Add `--bleed LAYER` to select a headphone example.
+The new directory contains a report and the quarter-second measurements.
+The suggested passages can include singing, breaths and other sounds.
+Level differences alone cannot identify a mistake.
+
+Run `musetric-stem-review sustained STEM OUTPUT` to listen for possible
+changes between partials in held notes. Compare `candidate.flac` with
+the original and listen to `extra.flac` separately. Keep the original
+until someone has checked the result.
+
+For a recorded trial, check the file against the development dataset
+manifest. Use `musetric-stem-review replay RECORD STEP INPUT OUTPUT`
+with the JSON record, its step key and the input at that stage.
+Use `--band INSTRUMENTAL` for leakage. Use the pinned CPU environment
+and set the numerical libraries to one thread. An incomplete reference
+prevents replay. An unsupported delay produces only a receipt.
+
+Each PCM digest covers interleaved signed 24-bit sample values stored
+as little-endian 32-bit integers, with no left shift. The command checks
+the input and the two results. A different numerical backend can change
+a sample. Check the inputs and environment if verification fails.
+
+For a private review run
+`python -m musetric_toolkit.stem_review.workbench FOLDER`.
+Supply a trusted `index.html` and `queue.json` in that folder.
+Each queue entry has an ID, a summary, display data, optional images
+and layers with local filenames and SHA-256 digests. The server listens
+on the loopback interface and appends decisions to `votes.jsonl`.
+Keep the queue, paths, reviewer comments and reference audio private.
+
+Run `musetric-stem-review changes INPUT CANDIDATE` to locate changes
+without a reference model. Each region spans consecutive quarter seconds
+with the same flag. Both the input and difference must exceed -95 dBFS.
+A level drop of at least 3 dB takes priority. It is marked quiet below
+-60 dBFS input. Otherwise a difference within 12 dB of the input
+marks a strong estimate. Levels refer to the block with the loudest
+difference in the region. These flags locate passages for listening.
+They do not identify a sound or establish that a removal was safe.

@@ -8,10 +8,16 @@ from pathlib import Path
 
 import numpy as np
 
-from musetric_toolkit.denoise_audio.audio_io import decoded, pcm_hash, save_results
+from musetric_toolkit.denoise_audio.audio_io import (
+    decoded,
+    digest,
+    pcm_hash,
+    save_results,
+)
 from musetric_toolkit.denoise_audio.parameters import RATE
 from musetric_toolkit.multitracks import raw_edits, raw_rebuild
 from musetric_toolkit.multitracks.noise import audio_of, options, select
+from musetric_toolkit.multitracks.raw_rounding import Rounding
 
 
 def monitor_input(
@@ -41,6 +47,23 @@ def monitor_input(
     )
 
 
+def _requested_rounding(args: argparse.Namespace, row: dict) -> Rounding | None:
+    if not args.apply_rounding:
+        return None
+    spec = row["raw_rebuild"]
+    if args.role_only or not spec.get("rounding"):
+        raise ValueError(
+            "--apply-rounding requires a filtered track with a rounding table"
+        )
+    if spec["requires_monitor_subtraction"] and (
+        args.monitor is None or digest(args.monitor) != spec["monitor_flac_sha256"]
+    ):
+        raise ValueError(
+            "--apply-rounding requires the archived monitor for this track"
+        )
+    return Rounding.load(args.dataset, row)
+
+
 def main_cli(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description="Recover a separately recorded raw lead from a local archive."
@@ -57,6 +80,11 @@ def main_cli(argv: list[str] | None = None) -> None:
         "--role-only",
         action="store_true",
         help="Stop before subtracting monitor or filtering",
+    )
+    parser.add_argument(
+        "--apply-rounding",
+        action="store_true",
+        help="Correct verified CPU computation differences in PCM24 before edits",
     )
     parser.add_argument(
         "--apply-edits",
@@ -77,6 +105,7 @@ def main_cli(argv: list[str] | None = None) -> None:
         parser.error("--apply-edits requires a filtered track with archived edits")
     if args.monitor and (args.role_only or not spec["requires_monitor_subtraction"]):
         parser.error("This reconstruction does not take a monitor input")
+    rounding = _requested_rounding(args, row)
     pcm = raw_rebuild.rebuild(spec, args.archive)
     layers = {"role": pcm.astype(float) / 2**31}
     report = dict(
@@ -93,10 +122,18 @@ def main_cli(argv: list[str] | None = None) -> None:
             layers["headphones"] = layers["role"] - audio
         result = denoise(audio, RATE, "steady", parameters=spec["filter_settings"])
         layers.update(taken=result.estimate, cleaned=result.remainder)
+        if rounding is not None:
+            layers["cleaned"], layers["taken"] = rounding.apply(
+                audio, result.remainder, result.estimate
+            )
+            report.update(
+                applied_rounding=spec["rounding"],
+                before_rounding_pcm_s32le_sha256=rounding.binding["source"],
+            )
         hashes = {
             k: pcm_hash(x)
             for k, x in dict(
-                input=audio, taken=result.estimate, cleaned=result.remainder
+                input=audio, taken=layers["taken"], cleaned=layers["cleaned"]
             ).items()
         }
         matches = {
@@ -113,7 +150,7 @@ def main_cli(argv: list[str] | None = None) -> None:
         )
         if args.apply_edits:
             layers["cleaned"], layers["taken"] = raw_edits.repair(
-                row, audio, result.remainder, result.estimate
+                row, audio, layers["cleaned"], layers["taken"]
             )
             after = {
                 "input": hashes["input"],

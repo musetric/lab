@@ -26,6 +26,7 @@ from musetric_toolkit.stem_training.stem_loss import (
     sung_pieces,
     whose_error,
 )
+from musetric_toolkit.stem_training.synthetic_catalog import use_catalog
 from musetric_toolkit.stem_training.test_training import SMALL
 from musetric_toolkit.stem_training.train import (
     BAND,
@@ -38,6 +39,8 @@ from musetric_toolkit.stem_training.train import (
     planned,
     sung_level,
 )
+
+setUpModule = use_catalog
 
 WINDOW, LENGTH, STEPS = (2 * RATE, 30 * RATE, 30)
 PLAN = Plan(1, [], True, 8, 1, 4, 6, 0.0001, 1, 3, 1, different=True)
