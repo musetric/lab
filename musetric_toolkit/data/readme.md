@@ -28,6 +28,8 @@ Use the same package for a local catalog or an export folder.
 
 ```bash
 uv run --isolated --locked --package musetric-data musetric-data noise-marks <folder>
+uv run --isolated --locked --package musetric-data musetric-data select <folder> --role lead
+uv run --isolated --locked --package musetric-data musetric-data select <folder> --role lead --role instrumental --require-all
 uv run --isolated --locked --package musetric-data musetric-data check-multitracks <folder>
 ```
 
@@ -35,6 +37,13 @@ uv run --isolated --locked --package musetric-data musetric-data check-multitrac
 verifies the table hashes and references, then returns the noise annotations
 in `marks`, with the corresponding audio paths, sample rates and roles.
 The audio can be absent. The command does not verify the audio bytes.
+
+`select` checks the same metadata and returns the matching tracks grouped
+by recording. Repeat `--recording ID` to restrict the list. Repeat `--role`
+to include multiple roles. With `--require-all` each recording must have
+every requested role. All matches are retained when a recording has more
+than one track of a given role. These filters describe file availability.
+Apply training and publication restrictions separately.
 
 `check-multitracks` expects a separate export folder containing only
 the manifest and the files it lists. Keep repository files, the dataset
@@ -56,7 +65,8 @@ underscores allowed after the first character.
 | `annotations.jsonl` | `id`, `track`, `sha256`, `kind`, `label`, `method`, `scope`, `start_sample`, `end_sample` |
 
 Each track uses `audio/<role>/<recording>/<id>.flac`. The roles are
-`lead`, `double_harmony`, `backing`, `instrumental` and `fx`. An annotation
+`lead`, `double_harmony`, `backing`, `instrumental`, `fx` and `voices`.
+Use `voices` for a combined vocal track without an isolated lead. An annotation
 refers to one track and its exact file hash. For `scope=interval`, count
 sample frames from zero and exclude the end. For `scope=track`, set both
 bounds to null. A track observation gives no precise event boundaries.

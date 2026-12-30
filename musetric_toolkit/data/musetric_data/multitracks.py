@@ -5,7 +5,7 @@ from pathlib import Path
 
 from musetric_data.manifest import MANIFEST, Entry, read_manifest
 
-ROLES = {"lead", "double_harmony", "backing", "instrumental", "fx"}
+ROLES = {"lead", "double_harmony", "backing", "instrumental", "fx", "voices"}
 STREAMINFO_LENGTH = 34
 FLAC_HEADER_LENGTH = 8 + STREAMINFO_LENGTH
 FLAC_SAMPLE_BITS = 36
@@ -154,6 +154,29 @@ def read_catalog(root: Path, entries: dict[str, Entry]) -> tuple[dict, dict, dic
     for row in annotations.values():
         check_annotation(row, tracks, recordings)
     return recordings, tracks, annotations
+
+
+def select_tracks(
+    folder: Path, roles: set[str], recording_ids: set[str], *, require_all: bool
+) -> dict:
+    root = folder.resolve(strict=True)
+    entries = {entry.name: entry for entry in read_manifest(root)}
+    recordings, tracks, _ = read_catalog(root, entries)
+    if unknown := recording_ids - recordings.keys():
+        raise ValueError(f"Unknown recordings: {sorted(unknown)}")
+    grouped: dict[str, list[dict]] = {}
+    for track in tracks.values():
+        key = track["recording"]
+        if recording_ids and key not in recording_ids:
+            continue
+        if not roles or track["role"] in roles:
+            grouped.setdefault(key, []).append(track)
+    selected = []
+    for key, rows in grouped.items():
+        if require_all and not roles.issubset({row["role"] for row in rows}):
+            continue
+        selected.append({**recordings[key], "tracks": rows})
+    return {"recordings": selected}
 
 
 def noise_marks(folder: Path) -> dict:
