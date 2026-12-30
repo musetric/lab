@@ -28,6 +28,9 @@ from musetric_toolkit.denoise_audio.editions.steady_cut_585c4e import (
 from musetric_toolkit.denoise_audio.editions.steady_cut_764d5a import (
     steady_cut as steady_cut_764d5a_fn,
 )
+from musetric_toolkit.denoise_audio.editions.steady_cut_576061 import (
+    steady_cut as steady_cut_576061_fn,
+)
 from musetric_toolkit.denoise_audio.editions.steady_cut_c5f7e7 import (
     steady_cut as steady_cut_c5f7e7_fn,
 )
@@ -51,6 +54,7 @@ STEADY_CUT = {
     "23ace03c32d44628": steady_cut_23ace0_fn,
     "d8325a1604ede7ee": steady_cut_d8325a_fn,
     "c5f7e73c6b17709e": steady_cut_c5f7e7_fn,
+    "576061002ec7396b": steady_cut_576061_fn,
 }
 
 FIXED_LINES = {
