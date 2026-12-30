@@ -34,15 +34,20 @@ from musetric_toolkit.multitracks.cells import (
     even,
     faded,
     falls_in_every_rest,
+    floor_rows,
     lowest_partial,
+    mirrored,
     over_the_floor,
     over_time,
     pieces_of,
+    rows_at,
+    second_of,
     second_of_frames,
     smooth_in_time,
     sounding,
 )
 from musetric_toolkit.multitracks.edges import quiet_edges
+from musetric_toolkit.multitracks.lone_lips import without_lone_lips
 from musetric_toolkit.multitracks.moved_lines import HOP as MOVED_HOP
 from musetric_toolkit.multitracks.moved_lines import SIZE as MOVED_SIZE
 from musetric_toolkit.multitracks.moved_lines import Moved, moved_lines
@@ -52,6 +57,7 @@ from musetric_toolkit.multitracks.rest_floor import (
     over_in_ranges,
 )
 from musetric_toolkit.multitracks.tensors import array, boxed, fade, padded, tensor
+from musetric_toolkit.multitracks.whole_sounds import LOOK_DEEP, Sounds, whole_sounds
 
 FINE, LOW, LONG, CHANGE_HZ, TONES_TO_HZ = (
     4096,
@@ -90,13 +96,31 @@ LINE_TIMES, LINE_WHOLE_TIMES, LINE_FRAMES, LINE_BESIDE_HZ = (
 )
 FINE_BEHIND_DB, LOW_JOIN_HZ, NOT_IN_LOWS_DB = 1.5, (90.0, 180.0), 40.0
 PAD = 60
-GAPS_IN, GAPS_HZ, GAPS_OCTAVE, GAPS_FRAMES, GAPS_DB = (
-    1024,
-    (400.0, 700.0),
-    1.0,
-    5,
-    (0.8, 2.0),
+SWAY_S, SWAY_ENOUGH_S, SWAY_QUANTILE, SWAY_LEAST_DB, SWAY_UNKNOWN_DB, SWAY_FADE_DB = (
+    0.15,
+    2.0,
+    0.95,
+    3.0,
+    4.0,
+    2.5,
 )
+DEEP_LOW_HZ, DEEP_BODY_HZ, DEEP_UNDER, DEEP_LOUD, DEEP_NOBODYS_HZ = (
+    (40.0, 170.0),
+    (300.0, 4000.0),
+    (3.0, 8.0),
+    (16.0, 40.0),
+    (90.0, 150.0),
+)
+DEEP_IN, DEEP_FROM_HZ, DEEP_TO_HZ, DEEP_HELD_HZ, DEEP_HELD, DEEP_S, DEEP_MISSING = (
+    4096,
+    (40.0, 60.0),
+    (150.0, 190.0),
+    (200.0, 600.0),
+    (0.3, 0.6),
+    0.1,
+    (0.1, 0.4),
+)
+GAPS_IN, GAPS_HZ, WEAK_TO_DB = 1024, (400.0, 700.0), (5.0, 8.0)
 (
     AT_MOST_IN,
     AT_MOST_HZ,
@@ -123,16 +147,33 @@ GAPS_IN, GAPS_HZ, GAPS_OCTAVE, GAPS_FRAMES, GAPS_DB = (
     (1.0, 1.15),
 )
 AT_MOST_OCTAVE, AT_MOST_LEAST_HZ = 1 / 4, 20.0
-BARE_TO_HZ, BARE_TO_RATE = 17500.0, 0.47
+BARE_TO_HZ, BARE_TO_RATE, BARE_REACH = 17500.0, 0.47, range(-3, 4)
+WAS_THERE_IN, WAS_THERE_OCTAVE, WAS_THERE_LEAST_HZ, WAS_THERE_TIMES = (
+    (1024, 256, 1024),
+    1 / 3,
+    150.0,
+    1.26,
+)
+WAS_THERE_FROM_HZ, WAS_SILENT_TIMES = (300.0, 600.0), (4.0, 10.0)
 BARE_IN, BARE_FROM_HZ, BARE_BESIDE, BARE_TIMES, BARE_OWN, BARE_WITHIN_HZ = (
-    4096,
+    (4096, 2048, 1024, 512),
     900.0,
     (4, 14),
     1.0,
     (2.0, 5.0),
     (8.0, 16.0),
 )
-BARE_STANDS_DB, BARE_TOGETHER, BARE_LOUDER = 6.0, (0.35, 0.55), 10.0
+PATH_LEAVES, PATH_HOLDS_S = 0.02, 0.15
+BARE_STANDS_DB, BARE_TOGETHER, BARE_LOUDER, BARE_LONG, BARE_ALONE, BARE_MOST = (
+    6.0,
+    (0.35, 0.55),
+    10.0,
+    2048,
+    (2.0, 5.0),
+    1.4,
+)
+BARE_LOBE, BARE_MOST_ALONE, BARE_ROOM = 2, 4.0, 1.0
+BARE_DEEPER_HZ, BARE_DEEPER = 180.0, (30.0, 100.0)
 ROOM_WHOLE_DB, CLEAR_BREATH_DB = (0.8, 3.0), (4.0, 6.0)
 LIFT_IN, LIFT_HZ, LIFT_LOWS_HZ, LIFT_FROM_DB, LIFT_CALM_DB, LIFT_S, LIFT_LEAST_S = (
     2048,
@@ -261,6 +302,7 @@ CLICK_IN = (
     (2048, (200.0, 300.0), (900.0, 1300.0), (0.7, 1.0), (4.0, 6.0)),
     (512, (700.0, 1100.0), (1e6, 2e6), (1.3, 1.9), (3.5, 5.0)),
 )
+KNOCKS_HZ, KNOCKS_TO_HZ, ABOVE_KNOCKS_DB = (170.0, 230.0), 300.0, (-12.0, -6.0)
 CLICK_AWAY, CLICK_OCTAVE, CLICK_TIMES, CLICK_FRAMES = (4, 20), 1.0, (1.4, 2.0), 5
 CLEAR_OVER = (0.0, 1.5)
 (
@@ -439,21 +481,6 @@ def quantile_in_time(values: torch.Tensor, reach: int, share: float) -> torch.Te
     return nth_lowest(
         padded(values, reach, reach, 0), 2 * reach + 1, round(share * 2 * reach), 0
     )
-
-
-def between_places(
-    at: np.ndarray, places: np.ndarray
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    right = np.clip(np.searchsorted(places, at, "right"), 1, len(places) - 1)
-    share = np.clip(
-        (at - places[right - 1]) / (places[right] - places[right - 1]), 0, 1
-    )
-    return tensor(right - 1), tensor(right), tensor(share.astype(np.float32))
-
-
-def rows_at(at: np.ndarray, places: np.ndarray, rows: torch.Tensor) -> torch.Tensor:
-    left, right, share = between_places(at, places)
-    return rows[..., left] + share * (rows[..., right] - rows[..., left])
 
 
 def left_least(level: torch.Tensor) -> torch.Tensor:
@@ -1237,20 +1264,6 @@ def lines_that_drift(
     return torch.where(tensor(hertz < WHINE_HZ[0]), lower, higher)
 
 
-def mirrored(wave: torch.Tensor, edge: int) -> torch.Tensor:
-    return padded(wave, edge, edge, 0, "reflect")
-
-
-def second_of(at: np.ndarray, rate: int, count: int) -> np.ndarray:
-    return np.minimum(np.round(at / rate).astype(int), count - 1)
-
-
-def floor_rows(floors: torch.Tensor, hertz: np.ndarray, rate: int) -> torch.Tensor:
-    return rows_at(
-        hertz, np.arange(noise_floor.BINS) * rate / noise_floor.SIZE, floors
-    ).clamp(min=noise_floor.TINY)
-
-
 def turned_down(
     taken: torch.Tensor,
     audio: torch.Tensor,
@@ -1427,7 +1440,10 @@ def beside_in_time(
 
 @tensors.carries("taken", "sounds")
 def without_clicks(
-    taken: torch.Tensor, rate: int, sounds: torch.Tensor | float = 1.0
+    taken: torch.Tensor,
+    rate: int,
+    sounds: torch.Tensor | float = 1.0,
+    above: torch.Tensor | None = None,
 ) -> torch.Tensor:
     given = taken
     for width, from_hz, to_hz, wide, strong in CLICK_IN:
@@ -1482,8 +1498,35 @@ def without_clicks(
                 first,
                 hop,
             )
-        taken = out[size + edge : size + edge + length] * (hop / energy)
+        made = out[size + edge : size + edge + length] * (hop / energy)
+        taken = (
+            made
+            if above is None or to_hz[1] > KNOCKS_TO_HZ
+            else taken + above * (made - taken)
+        )
     return given + sounds * (taken - given)
+
+
+@tensors.carries("taken", "audio")
+def sounding_above(taken: torch.Tensor, audio: torch.Tensor, rate: int) -> torch.Tensor:
+    return sounding(
+        over_the_knocks(taken, rate),
+        over_the_knocks(audio, rate),
+        rate,
+        ABOVE_KNOCKS_DB,
+    )[:, None]
+
+
+@tensors.carries("wave")
+def over_the_knocks(wave: torch.Tensor, rate: int) -> torch.Tensor:
+    length = 2 ** int(np.ceil(np.log2(len(wave) + rate)))
+    lows = 1 - fade(np.arange(length // 2 + 1) * rate / length, *KNOCKS_HZ)
+    return (
+        wave
+        - torch.fft.irfft(
+            torch.fft.rfft(wave.to(torch.float32).T, length) * lows, length
+        )[:, : len(wave)].T
+    )
 
 
 def beside_of(values: torch.Tensor, hertz: np.ndarray) -> torch.Tensor:
@@ -1677,6 +1720,7 @@ def evenly(
     rate: int,
     sings: bool = True,
     named: tuple[standing_lines.Line, ...] = (),
+    weak: Sounds | None = None,
 ) -> torch.Tensor:
     quiet = without_notes(rest, lowest, rate)
     below, surges = None, (
@@ -1953,6 +1997,14 @@ def evenly(
                     / heavy
                 )
             sound = boxed(sound, 3, 0).clamp(0, 1)
+            if weak is not None:
+                clear_of_it = fade(weak.at(weak.over_db, at, hertz), *WEAK_TO_DB)
+                of_the_whole = weak.at(weak.gain, at, hertz)
+                sound = torch.lerp(
+                    sound,
+                    torch.lerp(of_the_whole, sound, clear_of_it),
+                    fade(hertz, *GAPS_HZ),
+                )
             share = torch.complex(
                 1 - sound, -turns * (1 - found) * (sound * (1 - sound)).sqrt()
             )
@@ -2203,10 +2255,9 @@ def only_the_room(
         over, calm, at, len(floors), rate, 1 + ONLY_ROOM_SURE / np.sqrt(2 * bins)
     )[np.minimum(at // rate, len(floors) - 1)]
     stands = np.where(limits > 0, over / np.maximum(limits, 1e-9), np.inf)
-    near = round((SUNG_NEAR_S + SUNG_FADE_S / 2) * rate / straight.HOP)
-    sung = np.lib.stride_tricks.sliding_window_view(
-        np.pad(np.isfinite(lowest), near, mode="edge"), 2 * near + 1
-    ).all(1)[np.minimum(np.round(at / straight.HOP).astype(int), len(lowest) - 1)]
+    sung = sung_itself(lowest, rate)[
+        np.minimum(np.round(at / straight.HOP).astype(int), len(lowest) - 1)
+    ]
     clear = faded(stands, 1, ONLY_ROOM_FADE)
     kept, reach = np.where(sung, 1, clear[:, 2:].max(1)), round(
         ONLY_ROOM_BETWEEN_S * rate / hop
@@ -2825,56 +2876,32 @@ def no_louder_than_the_rests(
     return taken - out[size + edge : size + edge + length] * (hop / energy)
 
 
-@tensors.carries("taken", "audio", "floors")
-def whole_in_short_gaps(
-    taken: torch.Tensor,
-    audio: torch.Tensor,
-    floors: torch.Tensor,
-    known: np.ndarray,
-    rate: int,
+@tensors.carries("taken", "audio")
+def whole_where_nothing_sounds(
+    taken: torch.Tensor, audio: torch.Tensor, weak: Sounds, known: np.ndarray, rate: int
 ) -> torch.Tensor:
     size = GAPS_IN * max(1, round(rate / 48000))
     edge, length = min(size, len(audio) - 1), len(audio)
-    whole_sound, voice = mirrored(audio, edge), mirrored(audio - taken, edge)
+    voice = mirrored(audio - taken, edge)
     hop, hertz, shape, count = (
         size // 8,
         np.arange(size // 2 + 1) * rate / size,
         tensors.root_hann(size),
-        len(whole_sound) // (size // 8) + 1,
+        len(voice) // (size // 8) + 1,
     )
-    energy, second = float(shape.square().sum()), second_of(
-        np.clip(np.arange(count) * hop - edge, 0, length - 1), rate, len(floors)
+    places, here = np.clip(np.arange(count) * hop - edge, 0, length - 1), fade(
+        hertz, *GAPS_HZ
     )
-    scale, rows, seen = (
-        2 / (noise_floor.SIZE * energy * audio.shape[1]),
-        floor_rows(floors, hertz, rate),
-        over_time(known[second]),
-    )
-    here, near, out = (
-        tensor(
-            (np.clip((hertz - GAPS_HZ[0]) / (GAPS_HZ[1] - GAPS_HZ[0]), 0, 1)).astype(
-                np.float32
-            )
-        ),
-        2 * GAPS_FRAMES,
-        torch.zeros((len(whole_sound) + 2 * size, audio.shape[1]), device=audio.device),
+    seen, out = over_time(known[second_of(places, rate, len(known))]), torch.zeros(
+        (len(voice) + 2 * size, audio.shape[1]), device=audio.device
     )
     for first in range(0, count, HOLDS_CHUNK * PIECES * 4):
-        last, begin = min(first + HOLDS_CHUNK * PIECES * 4, count), max(0, first - near)
-        end = min(count, last + near)
-        power = even(
-            tensors.energy(tensors.spectra(whole_sound, begin, end, size, hop, shape))
-            * scale,
-            hertz,
-            GAPS_OCTAVE,
+        last = min(first + HOLDS_CHUNK * PIECES * 4, count)
+        gone = (
+            (1 - weak.at(weak.opened, places[first:last], hertz))
+            * here
+            * seen[first:last]
         )
-        over = decibels(
-            boxed(power, 2 * GAPS_FRAMES + 1, 0)
-            / even(rows, hertz, GAPS_OCTAVE)[tensor(second[begin:end])].clamp(
-                min=noise_floor.TINY
-            )
-        )[first - begin : last - begin]
-        gone = (1 - fade(over, *GAPS_DB)) * here * seen[first:last]
         tensors.laid(
             out,
             tensors.back(
@@ -2885,7 +2912,137 @@ def whole_in_short_gaps(
             first,
             hop,
         )
-    return taken + out[size + edge : size + edge + length] * (hop / energy)
+    return taken + out[size + edge : size + edge + length] * (
+        hop / float(shape.square().sum())
+    )
+
+
+def sung_itself(lowest: np.ndarray, rate: int) -> np.ndarray:
+    near = round((SUNG_NEAR_S + SUNG_FADE_S / 2) * rate / straight.HOP)
+    return np.lib.stride_tricks.sliding_window_view(
+        np.pad(np.isfinite(lowest), near, mode="edge"), 2 * near + 1
+    ).all(1)
+
+
+def over_the_sway(deep: Sounds, rest: np.ndarray, rate: int) -> torch.Tensor:
+    wide = 2 * round(SWAY_S * rate / deep.hop / 2) + 1
+    level = 10 * boxed(10 ** (deep.over_db / 10), wide, 0).log10()
+    resting = tensor(
+        (
+            rest[
+                np.minimum(
+                    np.round(np.arange(len(level)) * deep.hop / HOP).astype(int),
+                    len(rest) - 1,
+                )
+            ]
+            > 0.5
+        ).astype(np.float32)
+    )
+    calm = level[boxed(resting[:, None], wide, 0)[:, 0] > 0.99]
+    known = len(calm) * deep.hop / rate >= SWAY_ENOUGH_S
+    sways = (
+        standing_lines.quantile(calm, SWAY_QUANTILE, 0).clamp(min=SWAY_LEAST_DB)
+        if known
+        else torch.full_like(level[0], SWAY_UNKNOWN_DB)
+    )
+    return ((level - sways) / SWAY_FADE_DB).clamp(0, 1)
+
+
+@tensors.carries("taken", "audio")
+def low_end_of_a_sound(
+    taken: torch.Tensor,
+    audio: torch.Tensor,
+    deep: Sounds,
+    known: np.ndarray,
+    sung: np.ndarray,
+    rest: np.ndarray,
+    rate: int,
+) -> torch.Tensor:
+    size = DEEP_IN * max(1, round(rate / 48000))
+    edge, length = min(size, len(audio) - 1), len(audio)
+    heard, voice = (
+        mirrored(wave.to(torch.float32), edge) for wave in (audio, audio - taken)
+    )
+    hop, hertz, shape, count = (
+        size // 8,
+        np.arange(size // 2 + 1) * rate / size,
+        tensors.root_hann(size),
+        len(voice) // (size // 8) + 1,
+    )
+    places = np.clip(np.arange(count) * hop - edge, 0, length - 1)
+    here = fade(hertz, *DEEP_FROM_HZ) * (1 - fade(hertz, *DEEP_TO_HZ))
+    above, low, body = (
+        tensor((hertz >= begin) & (hertz <= end))
+        for begin, end in (DEEP_HELD_HZ, DEEP_LOW_HZ, DEEP_BODY_HZ)
+    )
+    loud = fade(
+        deep.at(
+            boxed(
+                10 ** (deep.over_db / 10),
+                2 * round(SWAY_S * rate / deep.hop / 2) + 1,
+                0,
+            ),
+            places,
+            hertz,
+        )[:, low].mean(1),
+        *DEEP_LOUD,
+    )
+    under_hz = 1 - fade(hertz, *DEEP_NOBODYS_HZ)
+    unsung = 1 - sung[np.minimum(places // straight.HOP, len(sung) - 1)]
+    seen, out = over_time(
+        known[second_of(places, rate, len(known))]
+        * smooth_in_time(unsung.astype(np.float64), 5)
+    ), torch.zeros((len(voice) + 2 * size, audio.shape[1]), device=audio.device)
+    wide, sure = 2 * round(DEEP_S * rate / hop / 2) + 1, deep.gain * over_the_sway(
+        deep, rest, rate
+    )
+    for first in range(0, count, HOLDS_CHUNK * PIECES):
+        last = min(first + HOLDS_CHUNK * PIECES, count)
+        begin, end = max(0, first - wide), min(count, last + wide)
+        sound, left = (
+            tensors.spectra(wave, begin, end, size, hop, shape)
+            for wave in (heard, voice)
+        )
+        share = deep.at(sure, places[begin:end], hertz)
+        heard_there, left_there = (
+            boxed(tensors.energy(cells), wide, 0) for cells in (sound, left)
+        )
+        held = fade(
+            left_there[:, above].sum(1)
+            / heard_there[:, above].sum(1).clamp(min=noise_floor.TINY),
+            *DEEP_HELD,
+        )[:, None]
+        under = fade(
+            left_there[:, body].sum(1)
+            / heard_there[:, low].sum(1).clamp(min=noise_floor.TINY),
+            *DEEP_UNDER,
+        )
+        nobodys = (1 - torch.maximum(under, loud[begin:end])[:, None]) * under_hz
+        whole, stays = (
+            tensors.even(cells, tensor(hertz), 1 / 6, 30.0)
+            for cells in (heard_there, left_there)
+        )
+        missing = 1 - fade(
+            stays / (share * whole).clamp(min=noise_floor.TINY), *DEEP_MISSING
+        )
+        gain = share * missing * here * held * (1 - nobodys) * seen[begin:end]
+        inside = slice(first - begin, last - begin)
+        turned = torch.complex(gain, (gain * (1 - gain)).clamp(min=0).sqrt())
+        tensors.laid(
+            out,
+            tensors.back(
+                (sound * turned[:, None] - left * (nobodys * seen[begin:end])[:, None])[
+                    inside
+                ],
+                size,
+                shape,
+            ),
+            first,
+            hop,
+        )
+    return taken - out[size + edge : size + edge + length] * (
+        hop / float(shape.square().sum())
+    )
 
 
 @tensors.carries("audio", "floors", "drifts", "waves")
@@ -2921,7 +3078,9 @@ def cut_by_floor(
         else held(taken, audio, floors, rate)
     )
     lowest = lowest_partial(exact, rate)
-    taken = evenly(taken, audio, drifted, known, rest, lowest, rate, sings, named)
+    sung = sung_itself(lowest, rate)
+    weak = whole_sounds(audio, drifted, rest, HOP, rate, sung=sung) if sings else None
+    taken = evenly(taken, audio, drifted, known, rest, lowest, rate, sings, named, weak)
     taken = lines_through_the_notes(
         taken, audio, drifted, known, rest, lowest, rate, named, waves
     )
@@ -2932,7 +3091,16 @@ def cut_by_floor(
             taken = no_louder_than_the_rests(
                 taken, audio, drifted, rest, lowest, rate, waves
             )
-        taken = whole_in_short_gaps(taken, audio, drifted, known, rate)
+        taken = whole_where_nothing_sounds(taken, audio, weak, known, rate)
+        taken = low_end_of_a_sound(
+            taken,
+            audio,
+            whole_sounds(audio, drifted, rest, HOP, rate, LOOK_DEEP),
+            known,
+            sung,
+            rest,
+            rate,
+        )
     return noise_floor.as_written(taken, audio), shut
 
 
@@ -3050,6 +3218,14 @@ def lines_first(
     return by_name + lines, floors, told + named, moved
 
 
+def stretches_of(seconds: np.ndarray, most: float) -> list[list[float]]:
+    turns = np.flatnonzero(np.diff(np.r_[False, seconds, False].astype(int)))
+    return [
+        [float(begins), round(min(float(ends), most), 2)]
+        for begins, ends in zip(turns[::2], turns[1::2], strict=False)
+    ]
+
+
 def steady_cut(
     audio: np.ndarray,
     rate: int,
@@ -3087,16 +3263,26 @@ def steady_cut(
             beside = own or (
                 [rests_beside] if isinstance(rests_beside, np.ndarray) else rests_beside
             )
+            noise, told = cut_whole(
+                audio[first:last],
+                rate,
+                sings,
+                stays_hz,
+                named_hz,
+                beside,
+                any(first <= place * rate < last for place in lines_alone_s),
+                told_noise,
+            )
             parts.append(
-                cut_whole(
-                    audio[first:last],
-                    rate,
-                    sings,
-                    stays_hz,
-                    named_hz,
-                    beside,
-                    any(first <= place * rate < last for place in lines_alone_s),
-                    told_noise,
+                (
+                    noise,
+                    told
+                    | {
+                        "floor_not_known_s": [
+                            [round(moment + first / rate, 2) for moment in one]
+                            for one in told["floor_not_known_s"]
+                        ]
+                    },
                 )
             )
     if len(parts) == 1:
@@ -3112,10 +3298,37 @@ def steady_cut(
     told = {
         "seconds": round(len(audio) / rate, 1),
         "floor_known_s": sum(told["floor_known_s"] for _, told in parts),
+        "floor_not_known_s": [
+            one for _, told in parts for one in told["floor_not_known_s"]
+        ],
         "borders_s": list(borders_s),
         "parts": [told for _, told in parts],
     }
     return np.concatenate([noise for noise, _ in parts]), told
+
+
+def path_near(
+    moved: Moved, middles: np.ndarray, at: np.ndarray, rate: int
+) -> tuple[np.ndarray, np.ndarray]:
+    path, off = (
+        np.array(values, np.float64) for values in (moved.factor, moved.within)
+    )
+    factor, within, step_s = (
+        path.copy(),
+        off.copy(),
+        (middles[1] - middles[0]) / rate if len(middles) > 1 else 1.0,
+    )
+    for steps in range(1, int(PATH_HOLDS_S / step_s) + 1):
+        for here, there in (
+            (slice(steps, None), slice(None, -steps)),
+            (slice(None, -steps), slice(steps, None)),
+        ):
+            held = within[there] + steps * step_s * PATH_LEAVES
+            closer = held < off[here]
+            path[here], off[here] = np.where(
+                closer, factor[there], path[here]
+            ), np.where(closer, held, off[here])
+    return np.interp(at, middles, path), np.interp(at, middles, off)
 
 
 def lines_as_beside(
@@ -3135,15 +3348,30 @@ def lines_as_beside(
     ]
     if not lines:
         return noise
-    size = BARE_IN * max(1, round(rate / 48000))
+    for size in BARE_IN:
+        noise = brought_down(
+            noise, audio, lines, moved, size * max(1, round(rate / 48000)), rate
+        )
+    return noise
+
+
+def brought_down(
+    noise: torch.Tensor,
+    audio: torch.Tensor,
+    lines: list[tuple[float, float, bool]],
+    moved: Moved | None,
+    size: int,
+    rate: int,
+) -> torch.Tensor:
     edge, length = min(size, len(audio) - 1), len(audio)
     sound, voice = (
         mirrored(wave.to(torch.float32), edge) for wave in (audio, audio - noise)
     )
-    hop, shape, count = (
+    hop, shape, count, short = (
         size // 8,
         tensors.root_hann(size),
         len(sound) // (size // 8) + 1,
+        size < BARE_LONG * max(1, round(rate / 48000)),
     )
     energy = float(shape.square().sum())
     as_a_tone, at = size * energy * audio.shape[1] / 2, np.clip(
@@ -3155,7 +3383,7 @@ def lines_as_beside(
         else np.zeros(1)
     )
     path, off = (
-        (np.interp(at, middles, values) for values in (moved.factor, moved.within))
+        path_near(moved, middles, at, rate)
         if moved
         else (np.ones(count), np.zeros(count))
     )
@@ -3177,6 +3405,7 @@ def lines_as_beside(
     middle, power = tensor(np.round(places).astype(np.int64)), tensor(
         (power * as_a_tone).astype(np.float32)
     )
+    moving = tensor(moves.astype(np.float32))
     aside = tensor(
         np.r_[
             -BARE_BESIDE[1] : -BARE_BESIDE[0] + 1, BARE_BESIDE[0] : BARE_BESIDE[1] + 1
@@ -3207,8 +3436,36 @@ def lines_as_beside(
 
         beside = around(stays)
         loudest = torch.stack(
-            [whole.gather(1, (own + step).clamp(0, reach)) for step in (-1, 0, 1)]
+            [whole.gather(1, (own + step).clamp(0, reach)) for step in BARE_REACH]
         ).amax(0)
+        summed = torch.nn.functional.pad(whole.cumsum(1, dtype=torch.float64), (1, 0))
+
+        def between(
+            low: torch.Tensor,
+            high: torch.Tensor,
+            summed: torch.Tensor = summed,
+            reach: int = reach,
+        ) -> torch.Tensor:
+            return (
+                summed.gather(1, (high + 1).clamp(0, reach + 1))
+                - summed.gather(1, low.clamp(0, reach + 1))
+            ).to(torch.float32)
+
+        lobe = between(own - BARE_LOBE, own + BARE_LOBE)
+        octave = between(
+            torch.minimum((own / math.sqrt(2)).round().long(), own - BARE_LOBE - 2),
+            torch.maximum((own * math.sqrt(2)).round().long(), own + BARE_LOBE + 2),
+        )
+        alone = fade(
+            lobe / (octave - lobe).clamp(min=noise_floor.TINY * 1e-6), *BARE_ALONE
+        )
+        deeper = between(
+            torch.full_like(own, math.ceil(BARE_DEEPER_HZ * size / rate)),
+            torch.minimum((own / math.sqrt(2)).round().long(), own - BARE_LOBE - 2),
+        )
+        in_a_gap = alone * (
+            1 - fade(deeper / lobe.clamp(min=noise_floor.TINY * 1e-6), *BARE_DEEPER)
+        )
         ours = sure[first:last] * (1 - fade(loudest / power, *BARE_OWN))
         if moves.any():
             stand = (
@@ -3222,17 +3479,109 @@ def lines_as_beside(
                 * tensor(moves.astype(np.float32))
             )
             ours = torch.maximum(ours, together)
-        gone = torch.zeros_like(whole)
-        for step in (-3, -2, -1, 0, 1, 2, 3):
-            cells = (own + step).clamp(0, reach)
-            most = held_to(
-                BARE_TIMES * beside, stays.gather(1, cells), noise_floor.TINY * 1e-6
+        if short:
+            ours = ours * alone
+        reached = [(own + step).clamp(0, reach) for step in BARE_REACH]
+        shares = [
+            ours
+            * (
+                1
+                - held_to(
+                    BARE_TIMES * beside, stays.gather(1, cells), noise_floor.TINY * 1e-6
+                )
             )
-            gone.scatter_reduce_(1, cells, ours * (1 - most), "amax")
-        tensors.laid(out, tensors.back(left * gone[:, None], size, shape), first, hop)
+            for cells in reached
+        ]
+        taken = heard - left
+        lies, more = (
+            sum(parts).sqrt()
+            for parts in (
+                [tensors.energy(taken).gather(1, cells) for cells in reached],
+                [
+                    stays.gather(1, cells) * share.square()
+                    for cells, share in zip(reached, shares, strict=False)
+                ],
+            )
+        )
+        most = (
+            torch.lerp(
+                BARE_MOST * (1 - moving / 2).expand_as(alone),
+                torch.full_like(alone, BARE_MOST_ALONE),
+                torch.where(moving > 0, in_a_gap, alone),
+            )
+            * power
+        ).sqrt()
+        within = (
+            (most - lies).clamp(min=0) / more.clamp(min=noise_floor.TINY * 1e-3)
+        ).clamp(max=1)
+        room = BARE_ROOM * len(reached) * around(tensors.energy(taken))
+        given = (
+            1 - (most.square() + room).sqrt() / lies.clamp(min=noise_floor.TINY * 1e-3)
+        ).clamp(min=0) * moving
+        gone, back = torch.zeros_like(whole), torch.zeros_like(whole)
+        for cells, share in zip(reached, shares, strict=False):
+            gone.scatter_reduce_(1, cells, share * within, "amax")
+            back.scatter_reduce_(1, cells, given, "amax")
+        tensors.laid(
+            out,
+            tensors.back(left * gone[:, None] - taken * back[:, None], size, shape),
+            first,
+            hop,
+        )
     return noise + (out[size + edge : size + edge + length] * (hop / energy)).to(
         noise.dtype
     )
+
+
+@tensors.carries("noise", "audio")
+def nothing_that_was_not_there(
+    noise: torch.Tensor, audio: torch.Tensor, rate: int
+) -> torch.Tensor:
+    length = len(audio)
+    for size in [size * max(1, round(rate / 48000)) for size in WAS_THERE_IN]:
+        edge = min(size, length - 1)
+        sound, voice = (
+            mirrored(wave.to(torch.float32), edge) for wave in (audio, audio - noise)
+        )
+        hop, hertz, shape, count = (
+            size // 8,
+            np.arange(size // 2 + 1) * rate / size,
+            tensors.root_hann(size),
+            len(sound) // (size // 8) + 1,
+        )
+        energy, out = float(shape.square().sum()), torch.zeros(
+            (len(sound) + 2 * size, audio.shape[1]), device=audio.device
+        )
+        for first in range(0, count, HOLDS_CHUNK * PIECES * 4):
+            last = min(first + HOLDS_CHUNK * PIECES * 4, count)
+            heard, left = (
+                tensors.spectra(wave, first, last, size, hop, shape)
+                for wave in (sound, voice)
+            )
+            whole, stays = (
+                tensors.even(
+                    tensors.energy(cells),
+                    tensor(hertz),
+                    WAS_THERE_OCTAVE,
+                    WAS_THERE_LEAST_HZ,
+                )
+                for cells in (heard, left)
+            )
+            silent = fade(
+                tensors.energy(left).sum(1)
+                / tensors.energy(heard).sum(1).clamp(min=noise_floor.TINY),
+                *WAS_SILENT_TIMES,
+            )[:, None]
+            gone = (
+                1 - held_to(WAS_THERE_TIMES * whole, stays, noise_floor.TINY * 1e-6)
+            ) * torch.maximum(silent, fade(hertz, *WAS_THERE_FROM_HZ))
+            tensors.laid(
+                out, tensors.back(left * gone[:, None], size, shape), first, hop
+            )
+        noise = noise + (out[size + edge : size + edge + length] * (hop / energy)).to(
+            noise.dtype
+        )
+    return noise
 
 
 def cut_whole(
@@ -3285,18 +3634,27 @@ def cut_whole(
             turned,
         )
         noise = never_louder(noise + waves, audio, rate)
-        noise = lines + without_clicks(
-            noise - waves, rate, sounding(noise, audio, rate)[:, None] if sings else 1.0
+        sounds = sounding(noise, audio, rate)[:, None] if sings else 1.0
+        rested = without_clicks(
+            noise - waves,
+            rate,
+            sounds,
+            sounding_above(noise, audio, rate) if sings else None,
+        )
+        noise = lines + (
+            without_lone_lips(rested, floors, rate, sounds) if sings else rested
         )
         if known.any() and not known.all() and not shutting:
             noise = lines + (noise - lines) * known_at(len(noise), known, rate)
         noise = lines_as_beside(noise, exact, named, moved, rate)
+    noise = nothing_that_was_not_there(noise, exact, rate)
     noise = array(noise_floor.as_written(noise, exact))
     if not np.isfinite(noise).all():
         raise ValueError("the cut holds values that are no numbers")
     told = {
         "seconds": round(len(audio) / rate, 1),
         "floor_known_s": int(known.sum()),
+        "floor_not_known_s": stretches_of(~np.asarray(known, bool), len(audio) / rate),
         "rests_shut_s": shut,
         "floor_over_the_quietest_db": read.over_the_quietest_db,
         "takes": read.takes,

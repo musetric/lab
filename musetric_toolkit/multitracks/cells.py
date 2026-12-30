@@ -337,7 +337,12 @@ def pieces_of(calm: np.ndarray, rate: int) -> list[tuple[int, int]]:
 
 
 @tensors.carries("taken", "audio")
-def sounding(taken: torch.Tensor, audio: torch.Tensor, rate: int) -> torch.Tensor:
+def sounding(
+    taken: torch.Tensor,
+    audio: torch.Tensor,
+    rate: int,
+    sounds_db: tuple[float, float] = SOUNDING_DB,
+) -> torch.Tensor:
     block = SHORT // 2 * max(1, round(rate / 48000))
 
     def power(wave):
@@ -355,7 +360,7 @@ def sounding(taken: torch.Tensor, audio: torch.Tensor, rate: int) -> torch.Tenso
             power(audio - taken).clamp(min=nf.TINY * 1e-6)
             / power(audio).clamp(min=nf.TINY)
         ).log10(),
-        *SOUNDING_DB,
+        *sounds_db,
     )
     return tensors.interp(
         tensors.along(len(audio)),
@@ -371,3 +376,32 @@ def lowest_partial(audio: torch.Tensor, rate: int) -> np.ndarray:
         np.pad(np.where(sure, pitch, np.inf), near, constant_values=np.inf),
         2 * near + 1,
     ).min(1)
+
+
+def mirrored(wave: torch.Tensor, edge: int) -> torch.Tensor:
+    return padded(wave, edge, edge, 0, "reflect")
+
+
+def second_of(at: np.ndarray, rate: int, count: int) -> np.ndarray:
+    return np.minimum(np.round(at / rate).astype(int), count - 1)
+
+
+def between_places(
+    at: np.ndarray, places: np.ndarray
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    right = np.clip(np.searchsorted(places, at, "right"), 1, len(places) - 1)
+    share = np.clip(
+        (at - places[right - 1]) / (places[right] - places[right - 1]), 0, 1
+    )
+    return tensor(right - 1), tensor(right), tensor(share.astype(np.float32))
+
+
+def rows_at(at: np.ndarray, places: np.ndarray, rows: torch.Tensor) -> torch.Tensor:
+    left, right, share = between_places(at, places)
+    return rows[..., left] + share * (rows[..., right] - rows[..., left])
+
+
+def floor_rows(floors: torch.Tensor, hertz: np.ndarray, rate: int) -> torch.Tensor:
+    return rows_at(hertz, np.arange(nf.BINS) * rate / nf.SIZE, floors).clamp(
+        min=nf.TINY
+    )
