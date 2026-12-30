@@ -10,9 +10,8 @@ from musetric_toolkit.stem_training.diagnostics.validation import (
     counts_of,
     drawn,
     missing_somewhere,
-    one_sided,
-    traits_of,
 )
+from musetric_toolkit.stem_training.spread import one_sided, traits_of
 
 HARMONY_SHARE = 0.4
 

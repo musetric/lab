@@ -1,61 +1,10 @@
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import defaultdict
 
 import numpy as np
 
-SEVERAL = 3
-
-AXES = ("singer", "player", "style", "instrument")
-
-
-def traits_of(
-    songs: list[dict], outlook: dict, kinds: dict
-) -> dict[str, dict[str, set[str]]]:
-    styles = {
-        recording["song"]: {recording["style"]}
-        for recording in outlook["recordings"]
-        if "song" in recording and "style" in recording
-    }
-    instruments = {song["song"]: set(song["band"]) for song in kinds["songs"]}
-    return {
-        "singer": {
-            song["song"]: set(song["heard"]["voices"]) or {song["singer"]}
-            for song in songs
-        },
-        "player": {song["song"]: set(song["heard"]["band"]) for song in songs},
-        "style": styles,
-        "instrument": instruments,
-    }
-
-
-def counted(
-    parts: dict[str, list[str]], of: dict[str, set[str]]
-) -> dict[str, list[int]]:
-    held = [
-        Counter(name for song in songs for name in of.get(song, ()))
-        for songs in parts.values()
-    ]
-    return {
-        name: [count[name] for count in held] for name in sorted(set().union(*held))
-    }
-
-
-def one_sided(
-    parts: dict[str, list[str]],
-    traits: dict[str, dict[str, set[str]]],
-    several: int = SEVERAL,
-) -> list[tuple[str, str, list[int]]]:
-    return [
-        (axis, name, counts)
-        for axis in AXES
-        for name, counts in sorted(
-            counted(parts, traits.get(axis, {})).items(),
-            key=lambda row: (-max(row[1]), row[0]),
-        )
-        if max(counts) >= several and counts.count(0) == len(counts) - 1
-    ]
-
+from musetric_toolkit.stem_training.spread import counted
 
 COUNTED = ("songs", "minutes", "harmony", "backing")
 

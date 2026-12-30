@@ -84,7 +84,8 @@ effects on a dry lead. A model consensus can reflect a shared model bias.
   The sampler keeps each singer together, balancing songs, active
   duration, harmony and backing. A larger `of_each` deliberately repeats
   each singer across that many folds. Use `traits_of` and `one_sided`
-  to inspect contributor, style and instrument coverage separately.
+  from `musetric_toolkit.stem_training.spread` to inspect contributor,
+  style and instrument coverage separately.
   Check for shared contributors and duplicate recordings before use.
 - `curve.by_thousands` averages loss rows in 1000-step blocks with as
   many rows as the fullest observed block. `by_kept_point` reports the
