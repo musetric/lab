@@ -21,3 +21,49 @@ slashes. Omit the manifest itself. Only listed files are inspected.
 Standard output is JSON with counts by state and issues by path. Exit code
 1 means a missing file, a mismatch or a pointer during verification.
 Exit code 2 means the manifest or a file could not be read or parsed.
+
+## Multitracks
+
+Use the same package for a local catalog or an export folder.
+
+```bash
+uv run --isolated --locked --package musetric-data musetric-data noise-marks <folder>
+uv run --isolated --locked --package musetric-data musetric-data check-multitracks <folder>
+```
+
+`noise-marks` reads only the manifest and the four catalog tables. It
+verifies the table hashes and references, then returns the noise annotations
+in `marks`, with the corresponding audio paths, sample rates and roles.
+The audio can be absent. The command does not verify the audio bytes.
+
+`check-multitracks` expects a separate export folder containing only
+the manifest and the files it lists. Keep repository files, the dataset
+card and review notes outside this folder. The command checks the table
+relationships, the allowed audio paths, all file hashes and the sample
+rate and length in each FLAC header. It reports counts by role and
+annotation kind. Both commands exit with code 2 on invalid input.
+They cannot determine what a recording contains or who can distribute it.
+
+Each table is a UTF-8 JSON Lines file under `metadata/`. IDs are unique
+within a table. Use lowercase letters and digits, with hyphens or
+underscores allowed after the first character.
+
+| Table | Fields |
+| --- | --- |
+| `sources.jsonl` | `id`, `url`, `license`, `title`, `credit` |
+| `recordings.jsonl` | `id`, `title`, `sample_rate`, `samples` per channel |
+| `tracks.jsonl` | `id`, `recording`, `sources` (list of source IDs), `role`, `path`, `sha256` |
+| `annotations.jsonl` | `id`, `track`, `sha256`, `kind`, `label`, `method`, `scope`, `start_sample`, `end_sample` |
+
+Each track uses `audio/<role>/<recording>/<id>.flac`. The roles are
+`lead`, `double_harmony`, `backing`, `instrumental` and `fx`. An annotation
+refers to one track and its exact file hash. For `scope=interval`, count
+sample frames from zero and exclude the end. For `scope=track`, set both
+bounds to null. A track observation gives no precise event boundaries.
+
+Noise is annotated with `kind=noise`. Keep effects, bleed and breathing
+separate. Missing annotations leave the sound unassessed. Test selection
+requires a separate check for overlap with training data. Keep extracted
+noise and subtraction residuals in local working storage. Never export
+them as audio, including under the effects role. Extraction tools belong
+in Lab and model weights have their own release.
