@@ -29,6 +29,7 @@ dependencies = [
 [project.scripts]
 musetric-denoise = "musetric_toolkit.denoise_audio.main_cli:main_cli"
 musetric-multitracks = "musetric_toolkit.multitracks.main_cli:main_cli"
+musetric-split-delay = "musetric_toolkit.split_delay.main_cli:main_cli"
 musetric-separate = "musetric_toolkit.separate_audio.main_cli:main_cli"
 musetric-transcribe = "musetric_toolkit.transcribe_audio.main_cli:main_cli"
 musetric-rhythm = "musetric_toolkit.rhythm_audio.main_cli:main_cli"
