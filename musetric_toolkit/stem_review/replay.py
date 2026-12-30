@@ -98,15 +98,56 @@ def checked_pair(record: dict, pcm: np.ndarray, removed: np.ndarray) -> dict:
     return pair
 
 
-def replay(
-    source: Path, step: str, stem: Path, output: Path, band: Path | None
+def restored_noise(
+    pcm: np.ndarray, previous: np.ndarray, operation: dict
+) -> np.ndarray:
+    from musetric_toolkit.multitracks.raw_edits import _move
+
+    if (
+        pcm.shape != previous.shape
+        or pcm.dtype != np.int32
+        or previous.dtype != np.int32
+    ):
+        raise ValueError("Use matching signed PCM arrays")
+    start = operation["start_sample"]
+    end = operation["end_sample"]
+    if not 0 <= start < end <= len(pcm) or operation["action"] != "move_to_voice":
+        raise ValueError("Invalid voice correction")
+    removed = pcm - previous
+    if removed.min() < -SCALE or removed.max() >= SCALE:
+        raise ValueError("Invalid prior noise")
+    voice = previous.copy()
+    _move(operation, RATE, removed, voice)
+    for layer in (voice, removed):
+        if layer.min() < -SCALE or layer.max() >= SCALE:
+            raise ValueError("PCM24 overflow after correction")
+    if not np.array_equal(voice + removed, pcm):
+        raise ValueError("Changed layer sum")
+    return removed
+
+
+def replay(  # noqa: PLR0913
+    source: Path,
+    step: str,
+    stem: Path,
+    output: Path,
+    band: Path | None,
+    *,
+    prior: Path | None = None,
 ) -> None:
     data = json.loads(source.read_text(encoding="utf8"))
     record = data["steps"][step]
     if data["version"] != 1 or record["status"] != "measured":
         raise ValueError("This trial is unavailable")
     pcm = load(stem, record["input"])
-    removed = run(record, pcm, band)
+    if record["algorithm"] == "restore":
+        if prior is None or band is not None:
+            raise ValueError("Supply only the previous cleaned candidate with --prior")
+        removed = restored_noise(pcm, load(prior, record["prior"]), record["operation"])
+    else:
+        if prior is not None:
+            raise ValueError("Unexpected prior candidate")
+        removed = run(record, pcm, band)
     if record["applied"] != (removed is not None):
         raise ValueError("Unexpected layer count")
     pair = {} if removed is None else checked_pair(record, pcm, removed)

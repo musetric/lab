@@ -96,3 +96,14 @@ the removed part around both boundaries. A stable spectrum can belong
 to an instrument or a vocal effect. Keep these trials separate from
 approved targets. The replay command checks the recorded boundaries
 and PCM digests.
+
+## Review a restored breath or note
+
+A `restore` comparison takes the input before noise reduction and the
+previously cleaned version as `--prior FILE`. Supply the same input stage
+for both versions. The command checks both hashes and returns a selected
+time and frequency range from the original difference to the voice.
+It uses the same fades and frequency edges as the raw repair tool.
+The output pair must still sum to the input at every sample. Check both
+ends of the change for a sudden return of background sound. These are
+listening candidates and do not change a training decision.
