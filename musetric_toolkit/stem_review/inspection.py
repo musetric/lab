@@ -34,6 +34,8 @@ def select_windows(m: dict[str, np.ndarray], rate: int, frames: int) -> dict:
     def best(score: np.ndarray, mask: np.ndarray, fallback: np.ndarray) -> int:
         if not mask.any():
             mask = fallback
+        if not mask.any():
+            return int(levels.argmax())
         weights = np.where(mask, score, 0)
         return int(np.convolve(weights, np.ones(min(n, 6)), mode="same").argmax())
 
@@ -74,7 +76,11 @@ def select_windows(m: dict[str, np.ndarray], rate: int, frames: int) -> dict:
     windows = [span(a, "held_check", voiced), span(b, "quiet_check", quiet)]
     if "bleed_db" in m:
         i = best(
-            np.clip(m["bleed_db"] + 110, 0, 100),
+            (
+                np.clip(m["bleed_db"] + 110, 0, 100)
+                if m["bleed_db"].max() > -109
+                else np.clip(m["bleed_db"] + 145, 0, 100)
+            ),
             m["bleed_db"] > -109,
             m["bleed_db"] > -145,
         )

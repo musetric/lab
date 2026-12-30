@@ -7,6 +7,7 @@ import numpy as np
 import soundfile as sf
 
 from musetric_toolkit.stem_review.changes import BLOCK, activity, regions
+from musetric_toolkit.stem_review.inspection import select_windows
 from musetric_toolkit.stem_review.replay import (
     RATE,
     SCALE,
@@ -90,3 +91,22 @@ class TestTrialReplay(unittest.TestCase):
 
     def test_no_change(self) -> None:
         self.assertEqual(activity(self.stem, self.stem)["regions"], [])
+
+    def test_sparse_signal(self) -> None:
+        levels = np.full(120, -160.0)
+        levels[80:100] = -20.0
+        bands = np.repeat(levels[:, None], 5, axis=1)
+        source = dict(
+            input_db=levels,
+            ours_db=levels,
+            reference_db=levels,
+            input_bands=bands,
+            ours_bands=bands,
+            reference_bands=bands,
+            input_periodic=np.ones_like(levels),
+            removed_db=levels - 30,
+            bleed_db=levels - 100,
+        )
+        report = select_windows(source, RATE, 120 * BLOCK)
+        for window in report["windows"]:
+            self.assertGreaterEqual(window["start_s"], 17)
