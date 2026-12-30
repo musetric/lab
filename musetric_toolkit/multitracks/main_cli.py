@@ -1,7 +1,7 @@
 import argparse
 import sys
 
-from musetric_toolkit.multitracks import noise, raw, render, stems, trial
+from musetric_toolkit.multitracks import leakage, noise, raw, render, stems, trial
 
 
 def main_cli() -> None:
@@ -9,6 +9,7 @@ def main_cli() -> None:
         "listening": render.main,
         "stem": stems.main,
         "noise": noise.main_cli,
+        "leakage": leakage.main_cli,
         "trial": trial.main_cli,
         "raw": raw.main_cli,
     }

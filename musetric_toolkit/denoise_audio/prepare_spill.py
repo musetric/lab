@@ -251,9 +251,14 @@ def estimate(
     else:
         song = np.zeros_like(mono)
     reference = played if len(played) == STEREO else np.repeat(played, STEREO, 0)
-    leak, fits = headphone_band.band_in_the_voice(
-        (mono - song)[None], reference, rests, str(tensors.DEVICE), soft_edges=True
-    )
+    try:
+        leak, fits = headphone_band.band_in_the_voice(
+            (mono - song)[None], reference, rests, str(tensors.DEVICE), soft_edges=True
+        )
+    except ValueError as error:
+        if params["model"] == "song" and str(error) == "too few rests to learn from":
+            return song
+        raise
     del fits
     return spill_path.standing(voice, tensors.tensor(song + leak[0])).cpu().numpy()
 
