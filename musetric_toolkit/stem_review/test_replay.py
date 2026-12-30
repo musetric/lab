@@ -14,6 +14,7 @@ from musetric_toolkit.stem_review.replay import (
     checked_pair,
     checksum,
     replay,
+    restored_noise,
     run,
 )
 
@@ -110,3 +111,33 @@ class TestTrialReplay(unittest.TestCase):
         report = select_windows(source, RATE, 120 * BLOCK)
         for window in report["windows"]:
             self.assertGreaterEqual(window["start_s"], 17)
+
+    def test_restore(self) -> None:
+        wave = np.rint(12000 * np.sin(2 * np.pi * 440 * np.arange(RATE) / RATE)).astype(
+            np.int32
+        )[:, None]
+        operation = dict(
+            action="move_to_voice",
+            start_sample=RATE // 4,
+            end_sample=3 * RATE // 4,
+            low_hz=200,
+            high_hz=600,
+            explicit_fade_s=0.05,
+        )
+        prior = np.zeros_like(wave)
+        removed = restored_noise(wave, prior, operation)
+        np.testing.assert_array_equal(removed[: RATE // 4], wave[: RATE // 4])
+        np.testing.assert_array_equal(removed[3 * RATE // 4 :], wave[3 * RATE // 4 :])
+        self.assertLess(np.abs(removed[RATE // 3 : 2 * RATE // 3]).max(), 2)
+        self.assertFalse(prior.any())
+
+    def test_wrong_repair(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Invalid voice"):
+            restored_noise(
+                self.data,
+                self.data,
+                dict(start_sample=-1, end_sample=20, action="move_to_voice"),
+            )
+        self.record["algorithm"] = "restore"
+        with self.assertRaisesRegex(ValueError, "previous cleaned"):
+            self.play()

@@ -45,6 +45,7 @@ def main_cli(argv: list[str] | None = None) -> None:
     trial.add_argument("stem", type=Path)
     trial.add_argument("output", type=Path)
     trial.add_argument("--band", type=Path)
+    trial.add_argument("--prior", type=Path, help="Prior cleaned stem for a repair")
     changes = commands.add_parser("changes", help="Locate changes between two versions")
     changes.add_argument("stem", type=Path)
     changes.add_argument("candidate", type=Path)
@@ -55,7 +56,9 @@ def main_cli(argv: list[str] | None = None) -> None:
     elif args.command == "changes":
         sys.stdout.write(json.dumps(activity(args.stem, args.candidate)) + "\n")
     elif args.command == "replay":
-        replay(args.record, args.step, args.stem, args.output, args.band)
+        replay(
+            args.record, args.step, args.stem, args.output, args.band, prior=args.prior
+        )
     elif args.command == "compare":
         paths = {"input": args.input, "ours": args.ours, "ref": args.reference}
         if args.bleed:
