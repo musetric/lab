@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import soundfile as sf
 
+from musetric_toolkit.stem_review.quiet import quiet_cut
 from musetric_toolkit.stem_review.sustained import RATE, reduce_sustained
 from musetric_toolkit.stem_review.workbench import digest
 
@@ -37,6 +38,13 @@ def load(path: Path, expected: dict) -> np.ndarray:
     return pcm
 
 
+def checked_quiet(pcm: np.ndarray, record: dict) -> np.ndarray:
+    trial = quiet_cut(pcm)
+    if trial.regions != record["regions"]:
+        raise ValueError("Quiet interval selection changed")
+    return trial.removed
+
+
 def run(record: dict, pcm: np.ndarray, band: Path | None) -> np.ndarray | None:
     algorithm = record["algorithm"]
     if algorithm == "leakage":
@@ -63,6 +71,8 @@ def run(record: dict, pcm: np.ndarray, band: Path | None) -> np.ndarray | None:
         estimate = denoise(
             pcm / SCALE, RATE, method="floor", parameters={"vocal": True}
         ).estimate
+    elif algorithm == "quiet":
+        return checked_quiet(pcm, record)
     elif algorithm == "sustained":
         return reduce_sustained(pcm, RATE).removed
     else:
