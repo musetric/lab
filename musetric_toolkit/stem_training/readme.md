@@ -43,3 +43,25 @@ to inspect its options, including `train-loudness` for the noise model.
 - Keep the run plan, inputs and decoded cache together. Reusing a run
   directory resumes its saved plan. Create a file named `STOP` there to
   stop after the current step.
+
+## Mobile ONNX export
+
+Use the `export` dependency group and a song U-Net checkpoint. The phone
+implementation does not support RoFormer, streams or upper blocks.
+
+```sh
+musetric-stem-training --data corpus export runs/base/weights-0010000.pt phone
+```
+
+The exporter checks the phone implementation against the original network
+on three deterministic noise windows by default. To use your own calibration
+audio, repeat `--calibration FILE SECOND` with stereo 44100 Hz files and
+start times in seconds. Each file must contain a complete window.
+Use representative inputs before evaluating a release on devices.
+
+The new output directory contains `song.onnx` and `window.onnx` with
+their external weights. The six raw fp32 reference arrays include the
+first input's spectrum, tokens and masks. Treat them as derived data
+from the first recording. The exporter checks known GPU limitations
+and rejects relative RMS errors above 0.00001 in fp32 or at least
+0.01 in fp16. Device testing remains a separate step.
