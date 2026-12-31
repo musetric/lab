@@ -39,8 +39,7 @@ ROOMS = HERE.parent / "train" / "recorded_rooms.json"
 
 
 def voices_with_bands() -> list[tuple[str, str]]:
-    names = SETTINGS.numbered("voices", 1, 4)
-    names += ("018", *SETTINGS.numbered("voices", 5, 11))
+    names = SETTINGS.numbered("voices", 1, 12)
     return list(zip(names[::2], names[1::2], strict=True))
 
 
