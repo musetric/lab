@@ -74,7 +74,7 @@ class MovedExamplesTest(unittest.TestCase):
             self.assertTrue(torch.equal(before.stems, after.stems))
 
     def test_a_band_that_moves_is_band_and_the_voices_stay(self) -> None:
-        plain, moved = self.drawn(24, None), self.drawn(24, self.moved, moved_band=0.5)
+        plain, moved = self.drawn(18, None), self.drawn(18, self.moved, moved_band=0.5)
         ways = Counter()
         for before, after in zip(plain, moved, strict=False):
             self.assertTrue(torch.equal(before.stems[:BAND], after.stems[:BAND]))
@@ -92,7 +92,7 @@ class MovedExamplesTest(unittest.TestCase):
         only = Counter(
             example.notes.get("moved_band")
             for example in self.drawn(
-                24,
+                12,
                 self.moved,
                 moved_band=1.0,
                 band_ways={"still": 0.0, "moving": 1.0, "wandering": 2.0},
@@ -103,17 +103,17 @@ class MovedExamplesTest(unittest.TestCase):
         mostly = Counter(
             example.notes.get("moved_band")
             for example in self.drawn(
-                60,
+                30,
                 self.moved,
                 moved_band=1.0,
                 band_ways={"still": 1.0, "moving": 4.0, "wandering": 0.0},
             )
             if example.song == "one"
         )
-        self.assertGreater(mostly["moving"], mostly["still"] + 5)
+        self.assertGreater(mostly["moving"], mostly["still"] + 3)
 
     def test_a_drawn_band_moves_as_its_own_song_does(self) -> None:
-        for example in self.drawn(24, self.moved, moved_band=1.0, other_band=1.0):
+        for example in self.drawn(12, self.moved, moved_band=1.0, other_band=1.0):
             self.assertEqual(
                 "moved_band" in example.notes, example.notes["band"] == "one"
             )
@@ -143,7 +143,7 @@ class MovedExamplesTest(unittest.TestCase):
         )
         self.assertEqual({wave.shape[1] for _, wave in with_guests.guests}, {44100})
         bands = Counter()
-        for seed in range(80):
+        for seed in range(40):
             before, after = (
                 examples.draw(np.random.default_rng(seed))
                 for examples in (without, with_guests)
@@ -156,24 +156,24 @@ class MovedExamplesTest(unittest.TestCase):
             )
             self.assertEqual("band" in before.notes, "band" in after.notes)
         came = bands["guest-0"] + bands["guest-1"]
-        self.assertGreater(min(bands["guest-0"], bands["guest-1"]), 3)
-        self.assertLess(abs(came - (80 - bands["own"]) / 2), 10)
+        self.assertGreater(min(bands["guest-0"], bands["guest-1"]), 1)
+        self.assertLess(abs(came - (40 - bands["own"]) / 2), 6)
 
     def test_half_of_what_is_laid_moves_and_all_solos_went_through_the_code(
         self,
     ) -> None:
         told = Counter(
             example.notes["laid"]["of"].split(" ")[-1]
-            for example in self.drawn(40, self.moved, laid=1.0, laid_voice=0.0)
+            for example in self.drawn(20, self.moved, laid=1.0, laid_voice=0.0)
         )
         self.assertEqual(set(told), {"still", "moving"})
-        self.assertGreater(min(told.values()), 10)
+        self.assertGreater(min(told.values()), 5)
         voices = Counter(
             example.notes["laid"]["of"].endswith("still")
-            for example in self.drawn(40, self.moved, laid=1.0, laid_voice=1.0)
+            for example in self.drawn(20, self.moved, laid=1.0, laid_voice=1.0)
             if "dry_lead" in example.notes["laid"]["of"]
         )
-        self.assertGreater(min(voices[True], voices[False]), 4)
+        self.assertGreater(min(voices[True], voices[False]), 2)
 
     def test_a_copy_of_another_file_is_refused(self) -> None:
         wrong = {

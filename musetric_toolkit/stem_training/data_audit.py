@@ -66,6 +66,13 @@ class Audit:
     def __init__(self, songs: Path) -> None:
         self.songs = {song["song"]: song for song in read(songs)}
         self.quality = {(row["name"], row["stem"]): row for row in rows_of(QUALITY)}
+        if unread := [
+            f"{song} {stem}"
+            for song, told in self.songs.items()
+            for stem in told["stems"]
+            if (song, stem) not in self.quality
+        ]:
+            raise SystemExit(f"not measured in {QUALITY}: {', '.join(unread)}")
         told = read(CATALOG / "outlook.json")
         self.rows, self.recordings = told["rows"], told["recordings"]
         self.told = {
