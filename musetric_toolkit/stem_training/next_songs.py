@@ -233,7 +233,7 @@ def main(argv: list[str] | None = None) -> None:
     args.out.write_text(f"[\n{rows}\n]\n", encoding="utf-8", newline="\n")
     if unsure:
         say(
-            f"he does not know whether they are clean enough: "
+            f"the owner does not know whether they are clean enough: "
             f"{','.join(unsure)}; train.py leaves them out by --without"
         )
     say(

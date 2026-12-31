@@ -327,7 +327,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--if-all",
         action="store_true",
-        help="count as if he took everything, and name nothing",
+        help="count as if everything were accepted, and name nothing",
     )
     parser.add_argument(
         "--write",
@@ -336,7 +336,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     asked = parser.parse_args(argv)
     if asked.if_all == bool(asked.accepted):
-        parser.error("give the file of what he accepted, or --if-all")
+        parser.error("give the file of what was accepted, or --if-all")
     outlook = Outlook()
     accepted = (
         {

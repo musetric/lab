@@ -154,9 +154,13 @@ def word_of(row: dict, accepted: Path = ACCEPTED) -> str:
         )
     version = version_of(row.get("cut_by", ""), accepted)
     if version and NOT_HEARD in version:
-        return f"cut by version {version['commit']}, looked at by the {' and the '.join(LOOKERS)}, not heard by the owner"  # noqa: E501
+        return (
+            f"cut by version {version['commit']}, looked at by the "
+            f"{' and the '.join(LOOKERS)}, {NOT_HEARD}"
+        )
     return (
-        f"cut by a version the owner accepted ({version['page']}, {version['answered']}), looked at by the {' and the '.join(LOOKERS)}"  # noqa: E501
+        f"cut by a version the owner accepted ({version['page']}, "
+        f"{version['answered']}), looked at by the {' and the '.join(LOOKERS)}"
         if version
         else ""
     )

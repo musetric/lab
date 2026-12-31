@@ -31,9 +31,9 @@ QUIET_DB = -30.0
 MOST = 2
 BANDS, VOICES, KNOWN = ("instrumental",), ("vocal", "single"), ("known",)
 LIMITS = (
-    f"over {LONG / 2:g} s a judge hears it when the part of the band that he takes for"
+    f"over {LONG / 2:g} s a judge hears it when the part of the band that is taken for"
     f" a voice, in the whole mix, is over {HEARD_DB:g} dB of the mix there, or the part"
-    f" of a voice track that he takes for a band, the track alone, over {HEARD_DB:g} dB"
+    f" of a voice track that is taken for a band, the track alone, over {HEARD_DB:g} dB"
     " of the track; db is the median of the judges; under_limit: fewer than half of"
     f" them hear it; quiet: every judge stays under {QUIET_DB:g} dB and the mix, or the"
     f" voice track, is over {PLAYS_DB:g} dB of its mean"
