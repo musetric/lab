@@ -5,6 +5,9 @@ from musetric_toolkit.multitracks import (
     leakage,
     noise,
     processed,
+    project,
+    project_cuts,
+    project_pauses,
     raw,
     render,
     stems,
@@ -21,6 +24,9 @@ def main_cli() -> None:
         "trial": trial.main_cli,
         "raw": raw.main_cli,
         "processed": processed.main_cli,
+        "project": project.main_cli,
+        "cuts": project_cuts.main_cli,
+        "pauses": project_pauses.main_cli,
     }
     parser = argparse.ArgumentParser(description="Replay Musetric Multitracks.")
     parser.add_argument("command", choices=commands)
