@@ -188,6 +188,7 @@ def main() -> None:
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--out", type=Path, default=LISTED)
     args = parser.parse_args()
+    steady_noises.SETTINGS.check()
 
     def read(path):
         return json.loads(path.read_text(encoding="utf-8"))

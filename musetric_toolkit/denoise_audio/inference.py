@@ -105,7 +105,14 @@ def cut_layer(
         found = noise_of(audio, rate, sings=p["vocal"])
         return found.noise, found.told
     if method == "fixed_lines":
-        layer, lines = FIXED_LINES[p["profile"]](audio, rate, tuple(p["fit_hz"]))
+        asked = {}
+        if p["refused_hz"]:
+            asked["refused_hz"] = tuple(p["refused_hz"])
+        if p["highest_hz"] is not None:
+            asked["highest_hz"] = p["highest_hz"]
+        layer, lines = FIXED_LINES[p["profile"]](
+            audio, rate, tuple(p["fit_hz"]), **asked
+        )
         return layer, dict(lines=lines)
     if method == "bleed":
         return np.zeros_like(audio), {}

@@ -91,6 +91,7 @@ from musetric_toolkit.denoise_audio.steady_cut import (
     stretches_of,
     sung_itself,
     takens_of,
+    times_a_line,
     tones_as_beside,
     whole_where_nothing_sounds,
     without_clicks,
@@ -502,7 +503,7 @@ def bare_multiples(
         beside, loudest, alone, unsung = seen_at(whole, own, aside, size, rate)
         together, no_note = (
             stand_together(loudest, beside, power, those),
-            1 - fade(loudest / power, *BARE_A_NOTE),
+            1 - fade(times_a_line(loudest, power), *BARE_A_NOTE),
         )
         clear = together * fade(
             loudest / beside.clamp(min=noise_floor.TINY), *BARE_CLEAR
@@ -531,7 +532,7 @@ def stand_together(
         .mean(1)[:, None]
     )
     return fade(stand, *BARE_TOGETHER) * (
-        1 - fade(loudest / power, BARE_LOUDER, 2 * BARE_LOUDER)
+        1 - fade(times_a_line(loudest, power), BARE_LOUDER, 2 * BARE_LOUDER)
     )
 
 
@@ -668,12 +669,12 @@ def brought_down(
         beside = beside_cells(stays, own, aside)
         around, loudest, alone, unsung = seen_at(whole, own, aside, size, rate)
         in_a_gap = alone * unsung
-        ours = sure[first:last] * (1 - fade(loudest / power, *BARE_OWN))
+        ours = sure[first:last] * (1 - fade(times_a_line(loudest, power), *BARE_OWN))
         if moves.any():
             together = moving * stand_together(
                 loudest, around, power, tensor(np.flatnonzero(moves))
             )
-            no_note = 1 - fade(loudest / power, *BARE_A_NOTE)
+            no_note = 1 - fade(times_a_line(loudest, power), *BARE_A_NOTE)
             in_a_gap = torch.where(
                 higher > 0,
                 in_gaps[first:last] * no_note,
@@ -685,7 +686,8 @@ def brought_down(
                 * fade(loudest / around.clamp(min=noise_floor.TINY), *BARE_CLEAR)
                 * torch.maximum(
                     alone * no_note,
-                    1 - fade(loudest / power, BARE_LOUDER, 2 * BARE_LOUDER),
+                    1
+                    - fade(times_a_line(loudest, power), BARE_LOUDER, 2 * BARE_LOUDER),
                 )
             )
             ours = torch.maximum(ours, torch.maximum(together, by_itself))

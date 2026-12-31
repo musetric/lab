@@ -1407,7 +1407,7 @@ def page_item(clip: dict, song: dict, measured: dict, gain_db: float) -> dict:
         "role": "song: the four stems of the split",
         "artist": "Tom McKenzie",
         "title": f"“{albumdb.song_title(clip['song'])}”",
-        "url": albumdb.RECORD_URL,
+        "url": albumdb.record_url(),
         "license": albumdb.LICENCE,
         "window": "the whole song",
         "gains": gains,

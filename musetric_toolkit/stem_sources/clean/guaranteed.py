@@ -27,7 +27,11 @@ from musetric_toolkit.stem_sources.output import emit
 from musetric_toolkit.stem_training.examples import FULL
 from musetric_toolkit.stem_training.song_unet import RATE
 
-SETTINGS = catalog("clean", "guaranteed")
+SETTINGS = catalog(
+    "clean",
+    "guaranteed",
+    "the songs and single files of the project that count as surely clean",
+)
 ROOT = STEM_PROJECT
 if __name__ == "__main__":
     give_way()
@@ -74,85 +78,6 @@ HUM = (
     ("Donizetti_CORO_20", "learning", ((88.9, 90.6),)),
 )
 CHOIRS = 6
-OURS = (
-    (
-        BAND,
-        SETTINGS.get("ours_1", "unconfigured-ours_1"),
-        "instrumental",
-        "learning",
-        0,
-    ),
-    (
-        BAND,
-        SETTINGS.get("ours_2", "unconfigured-ours_2"),
-        "instrumental",
-        "learning",
-        0,
-    ),
-    (BAND, SETTINGS.get("ours_3", "unconfigured-ours_3"), "instrumental", "testing", 0),
-    (SOLO, "piano-living", "piano, keys", "learning", 0),
-    (
-        SOLO,
-        SETTINGS.get("ours_4", "unconfigured-ours_4"),
-        "every hair - fretless bass",
-        "learning",
-        0,
-    ),
-    (
-        SOLO,
-        SETTINGS.get("ours_5", "unconfigured-ours_5"),
-        "every hair - main guitar",
-        "learning",
-        0,
-    ),
-    (SOLO, SETTINGS.get("ours_6", "unconfigured-ours_6"), "lead guitar", "learning", 0),
-)
-MORE_OF_OURS = (
-    (
-        SETTINGS.get("more_of_ours_7", "unconfigured-more_of_ours_7"),
-        "synthesizer bass",
-        "learning",
-        (
-            "round-5/originals/acantilados/ACANTILADOS/ACANTILADOS/"
-            "132BPM 1-- BAJO SYNTH.wav"
-        ),
-    ),
-    (
-        SETTINGS.get("more_of_ours_8", "unconfigured-more_of_ours_8"),
-        "bass",
-        "testing",
-        SETTINGS.get("more_of_ours_9", "unconfigured-more_of_ours_9"),
-    ),
-    (
-        SETTINGS.get("more_of_ours_10", "unconfigured-more_of_ours_10"),
-        "bass drum",
-        "learning",
-        "round-2/originals/stems_mixed_dry/03 Karma/drums_kick.wav",
-    ),
-)
-LOW_ENDS = (
-    (
-        SETTINGS.get("low_ends_11", "unconfigured-low_ends_11"),
-        "dry_lead",
-        SETTINGS.get("low_ends_12", "unconfigured-low_ends_12"),
-        100,
-        (148, 163),
-    ),
-    (
-        SETTINGS.get("low_ends_13", "unconfigured-low_ends_13"),
-        "voices",
-        SETTINGS.get("low_ends_14", "unconfigured-low_ends_14"),
-        70,
-        (74, 89),
-    ),
-    (
-        SETTINGS.get("low_ends_15", "unconfigured-low_ends_15"),
-        "voices",
-        SETTINGS.get("low_ends_16", "unconfigured-low_ends_16"),
-        60,
-        (99, 114),
-    ),
-)
 LOW_FROM_HZ, LOUD_SINGING_DB, OVER_THE_REST_DB = (18, -15, 20)
 SEEN = (
     "dark between the partials and under them where it "
@@ -170,6 +95,52 @@ NOT_TICKED, NOT_TICKED_CLEAN = (
     ("man of the choir",),
 )
 LEARNING_READERS = 15
+
+
+def tracks_of_ours() -> tuple[tuple[str, str, str, str, int], ...]:
+    one, two, three, bass, guitar, lead = SETTINGS.numbered("ours", 1, 6)
+    return (
+        (BAND, one, "instrumental", "learning", 0),
+        (BAND, two, "instrumental", "learning", 0),
+        (BAND, three, "instrumental", "testing", 0),
+        (SOLO, "piano-living", "piano, keys", "learning", 0),
+        (SOLO, bass, "every hair - fretless bass", "learning", 0),
+        (SOLO, guitar, "every hair - main guitar", "learning", 0),
+        (SOLO, lead, "lead guitar", "learning", 0),
+    )
+
+
+def more_tracks_of_ours() -> tuple[tuple[str, str, str, str], ...]:
+    synthesizer, bass, bass_file, drum = SETTINGS.numbered("more_of_ours", 7, 10)
+    return (
+        (
+            synthesizer,
+            "synthesizer bass",
+            "learning",
+            (
+                "round-5/originals/acantilados/ACANTILADOS/ACANTILADOS/"
+                "132BPM 1-- BAJO SYNTH.wav"
+            ),
+        ),
+        (bass, "bass", "testing", bass_file),
+        (
+            drum,
+            "bass drum",
+            "learning",
+            "round-2/originals/stems_mixed_dry/03 Karma/drums_kick.wav",
+        ),
+    )
+
+
+def low_end_tracks() -> tuple[tuple[str, str, str, int, tuple[int, int]], ...]:
+    one, one_file, two, two_file, three, three_file = SETTINGS.numbered(
+        "low_ends", 11, 16
+    )
+    return (
+        (one, "dry_lead", one_file, 100, (148, 163)),
+        (two, "voices", two_file, 70, (74, 89)),
+        (three, "voices", three_file, 60, (99, 114)),
+    )
 
 
 def levels_of(wave: torch.Tensor) -> tuple[torch.Tensor, float]:
@@ -443,7 +414,7 @@ def breaths() -> list[dict]:
 
 def more_of_ours() -> list[dict]:
     rows = []
-    for song, track, half, name in MORE_OF_OURS:
+    for song, track, half, name in more_tracks_of_ours():
         wave = read(DATA / name)
         level, _ = levels_of(wave)
         file, seconds = written(f"{song} {track}", wave)
@@ -464,7 +435,7 @@ def more_of_ours() -> list[dict]:
 
 def low_ends() -> list[dict]:
     rows = []
-    for song, track, name, up_to, held_back in LOW_ENDS:
+    for song, track, name, up_to, held_back in low_end_tracks():
         wave = read(DATA / name).mean(0, keepdim=True)
         low = from_hertz(wave - from_hertz(wave, up_to / 0.8), LOW_FROM_HZ)
 
@@ -544,7 +515,7 @@ def ours() -> list[dict]:
         for row in json.loads((LISTS / "clean.json").read_text(encoding="utf-8"))
     }
     rows = []
-    for kind, song, track, half, lowest in OURS:
+    for kind, song, track, half, lowest in tracks_of_ours():
         old = listed[song, track]
         made = {
             **row_of(
@@ -605,6 +576,7 @@ def main() -> None:
         help="the folder with the singers and players, the hum of the mains taken out",
     )
     args = parser.parse_args()
+    SETTINGS.check()
     MADE.mkdir(parents=True, exist_ok=True)
     rows = [
         *singers(args.opera),

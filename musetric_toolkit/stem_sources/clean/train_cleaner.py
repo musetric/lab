@@ -16,10 +16,10 @@ from musetric_toolkit.stem_sources.clean.bank import (
     BANK,
     LEARNING,
     LISTED,
-    ONLY_TO_HEAR,
     SONGS,
     TESTING,
     allowed,
+    only_to_hear,
 )
 from musetric_toolkit.stem_sources.clean.beside import BELOW_NORMAL_CLASS, give_way
 from musetric_toolkit.stem_sources.clean.stems_apart import (
@@ -50,18 +50,17 @@ from musetric_toolkit.stem_training.train import (
     share_of,
 )
 
-SETTINGS = catalog("clean", "train_cleaner")
+SETTINGS = catalog(
+    "clean",
+    "train_cleaner",
+    "the songs whose bands test the cleaner and the one whose band is left out",
+)
 ROOT = STEM_PROJECT
 ASKED_COMMIT_GB = 12.0
 if __name__ == "__main__":
     give_way(BELOW_NORMAL_CLASS, ASKED_COMMIT_GB)
 RUNS = DATA / "first-training" / "cleaner" / "runs"
 ASKS = (*OUTPUTS, "clean", "clean+noise", "clean+reverb")
-TESTING_BANDS = tuple(SETTINGS.get("testing_bands", []))
-WITHOUT_BAND = (
-    SETTINGS.get("without_band_2", "unconfigured-without_band_2"),
-    *ONLY_TO_HEAR,
-)
 LOG_EVERY, SAVE_SECONDS = (50, 300)
 NOT_ITS_SHAPE = ("masks", "gates", "frames", "whose", "together")
 
@@ -80,6 +79,10 @@ class CleanPlan:
     begin: str = ""
 
 
+def without_band() -> tuple[str, ...]:
+    return SETTINGS["without_band_2"], *only_to_hear()
+
+
 def bands_of(half: str) -> list[tuple[str, torch.Tensor]]:
     songs = json.loads(SONGS.read_text(encoding="utf-8"))
     known, found = (
@@ -95,8 +98,8 @@ def bands_of(half: str) -> list[tuple[str, torch.Tensor]]:
         if (
             not pinned
             or shut
-            or song["song"] in WITHOUT_BAND
-            or ((song["song"] in TESTING_BANDS) != (half == TESTING))
+            or song["song"] in without_band()
+            or ((song["song"] in SETTINGS["testing_bands"]) != (half == TESTING))
         ):
             continue
         gain = song.get("gain_db", 0.0)
@@ -469,6 +472,7 @@ def main() -> None:
         "--cpu", action="store_true", help="on the processor, for small shapes"
     )
     args = parser.parse_args()
+    SETTINGS.check()
     plan = plan_of(args)
     device = torch.device("cpu" if args.cpu else "cuda")
     if device.type == "cuda":

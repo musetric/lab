@@ -13,23 +13,21 @@ from musetric_toolkit.stem_sources.locations import STEM_PROJECT, catalog
 from musetric_toolkit.stem_sources.output import emit
 from musetric_toolkit.stem_sources.rounds import regular_clicks
 
-SETTINGS = catalog("eyes", "pause_clock")
+SETTINGS = catalog(
+    "eyes",
+    "pause_clock",
+    "two songs whose leads are known to hold regular strokes",
+)
 HERE = STEM_PROJECT / "tools" / "eyes"
 LONGEST, SHORTEST, REACH = (1.3, 0.24, 240.0)
 LEAST_STROKES, LEAST_PAUSES, TRIALS = (14, 4, 40)
 KEEPS_A_CLOCK, WITH_THE_BAND = (1.15, 1.1)
 SAME_BEAT, MULTIPLES = (0.004, (1, 2, 3, 4))
 ALONE = ("click", "knock", "rustle", "click by a word", "knock by a word")
-KNOWN = {
-    (
-        SETTINGS.get("known_1", "unconfigured-known_1"),
-        "dry_lead",
-    ): "a foot or hand to the beat of the band, docs/noise-bank.md",
-    (
-        SETTINGS.get("known_2", "unconfigured-known_2"),
-        "dry_lead",
-    ): "strokes like a drum every 0.577 s, docs/noise-bank.md",
-}
+KNOWN = (
+    "a foot or hand to the beat of the band, docs/noise-bank.md",
+    "strokes like a drum every 0.577 s, docs/noise-bank.md",
+)
 
 
 def own_clock(
@@ -91,6 +89,7 @@ def main() -> None:
     parser.add_argument("songs", type=Path)
     parser.add_argument("--folder", type=Path, default=pauses.DATA / "eyes" / "pauses")
     args = parser.parse_args()
+    SETTINGS.check()
     pauses.idle()
     songs = {
         song["song"]: song["stems"]
@@ -106,6 +105,10 @@ def main() -> None:
     for stroke in strokes:
         if stroke["kind"] in (*ALONE, "regular"):
             tracks[stroke["song"], stroke["track"]].append(stroke)
+    known = {
+        (song, "dry_lead"): why
+        for song, why in zip(SETTINGS.numbered("known", 1, 2), KNOWN, strict=True)
+    }
     for (song, name), own in tracks.items():
         times, group = (
             np.array([stroke["at"] for stroke in own]),
@@ -115,8 +118,8 @@ def main() -> None:
             "song": song,
             "track": name,
             "strokes": len(own),
-            "regular": (song, name) in KNOWN,
-            "why": KNOWN.get((song, name), ""),
+            "regular": (song, name) in known,
+            "why": known.get((song, name), ""),
         }
         if len(own) >= LEAST_STROKES and group.max() + 1 >= LEAST_PAUSES:
             period, strength, chance = own_clock(times, group)

@@ -16,33 +16,15 @@ from musetric_toolkit.stem_sources.output import emit
 from musetric_toolkit.stem_sources.rounds.leak_filter_trial import ear_level
 from musetric_toolkit.stem_sources.sources.leaks import read
 
-SETTINGS = catalog("sources", "planted")
+SETTINGS = catalog(
+    "sources",
+    "planted",
+    "six voices with the song whose band is planted into each and six noises of the "
+    "bank",
+)
 HERE = STEM_PROJECT / "tools" / "sources"
 RATE = 44100
 SECONDS = 150
-VOICES = (
-    (
-        SETTINGS.get("voices_1", "unconfigured-voices_1"),
-        SETTINGS.get("voices_2", "unconfigured-voices_2"),
-    ),
-    (
-        SETTINGS.get("voices_3", "unconfigured-voices_3"),
-        SETTINGS.get("voices_4", "unconfigured-voices_4"),
-    ),
-    ("018", SETTINGS.get("voices_5", "unconfigured-voices_5")),
-    (
-        SETTINGS.get("voices_6", "unconfigured-voices_6"),
-        SETTINGS.get("voices_7", "unconfigured-voices_7"),
-    ),
-    (
-        SETTINGS.get("voices_8", "unconfigured-voices_8"),
-        SETTINGS.get("voices_9", "unconfigured-voices_9"),
-    ),
-    (
-        SETTINGS.get("voices_10", "unconfigured-voices_10"),
-        SETTINGS.get("voices_11", "unconfigured-voices_11"),
-    ),
-)
 KINDS = {
     "loud": (35.0, 50.0),
     "soft": (50.0, 60.0),
@@ -50,11 +32,16 @@ KINDS = {
     "hiss": (None, 40.0),
     "faint": (None, 50.0),
 }
-NOISES = tuple(SETTINGS.get("noises", []))
 FADE, STROKES, FROM_VOICE = (RATE // 20, 6, 0.45)
 SOUNDS = ("breath", "consonant", "voice", "tail")
 BANK = pauses.DATA / "first-training" / "cleaner" / "bank"
 ROOMS = HERE.parent / "train" / "recorded_rooms.json"
+
+
+def voices_with_bands() -> list[tuple[str, str]]:
+    names = SETTINGS.numbered("voices", 1, 4)
+    names += ("018", *SETTINGS.numbered("voices", 5, 11))
+    return list(zip(names[::2], names[1::2], strict=True))
 
 
 def heard_through(
@@ -171,6 +158,7 @@ def main() -> None:
     )
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    SETTINGS.check()
     pauses.idle()
     args.out.mkdir(parents=True, exist_ok=True)
     songs = {
@@ -187,7 +175,7 @@ def main() -> None:
         [],
         [],
     )
-    for index, (name, band_of) in enumerate(VOICES):
+    for index, (name, band_of) in enumerate(voices_with_bands()):
         draw = np.random.default_rng(1810 + index)
         clean = read(args.root / songs[name]["stems"]["dry_lead"]["file"]).mean(0)[
             : SECONDS * RATE
@@ -206,7 +194,10 @@ def main() -> None:
         leak, about = heard_through(band.mean(0), draw, length)
         leak *= np.sqrt(sung / ear_level(leak, voice.sings))
         noise = end_to_end(
-            np.load(BANK / f"{NOISES[index]}.npy").mean(0).astype(np.float32) / 32767,
+            np.load(BANK / f"{SETTINGS["noises"][index]}.npy")
+            .mean(0)
+            .astype(np.float32)
+            / 32767,
             length,
         )
         noise *= np.sqrt(loud / np.square(noise).mean())
@@ -292,7 +283,15 @@ def main() -> None:
                 if under or not noise_under
                 else []
             )
-        emit(name, band_of, NOISES[index], about, len(places), "strokes", flush=True)
+        emit(
+            name,
+            band_of,
+            SETTINGS["noises"][index],
+            about,
+            len(places),
+            "strokes",
+            flush=True,
+        )
     for file, rows in (
         ("songs", listed),
         ("strokes", laid),
