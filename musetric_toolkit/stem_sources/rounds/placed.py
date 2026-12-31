@@ -1279,7 +1279,7 @@ def command(
             help="ffmpeg executable; ffprobe is taken from the same folder",
         ),
         "out": dict(type=Path, required=True, help="the file to write"),
-        "only": dict(nargs="+", metavar="ITEM", help="only these songs, such as c01"),
+        "only": dict(nargs="+", metavar="ITEM", help="only these songs, such as a01"),
         "keep": dict(
             action="store_true",
             help="keep the other songs' measurements that --out already holds",

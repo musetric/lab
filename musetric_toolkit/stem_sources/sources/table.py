@@ -225,7 +225,10 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
         "--known",
         type=Path,
         required=True,
-        help="a file that names the tables of the earlier searches",
+        help=(
+            "a file that names the tables of the earlier searches, and "
+            "in refused and not_a_leak the voices that somebody judged"
+        ),
     )
     parser.add_argument("--leaks", type=Path, required=True, help="folder of leaks.py")
     parser.add_argument("--built", type=Path, help="rows of build.py")
@@ -397,7 +400,7 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
                     else "E" if merged.get("found_behind_a_gate") else "none"
                 )
             )
-            if key == ("c07", "double_harmony"):
+            if key in {tuple(one) for one in known["not_a_leak"]}:
                 found = "none"
             row["leak_by"] = found
             if found != "none":

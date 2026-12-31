@@ -803,7 +803,10 @@ def settings() -> dict:
         "lead_check": LEAD_CHECK_RULE,
         "effects_check": EFFECTS_CHECK_RULE,
         "tail_candidates": {
-            "lead": "The sum of the song's dry_lead tracks, in a06 passage by passage.",
+            "lead": (
+                "The sum of the song's dry_lead tracks, passage by passage "
+                "where a label has phrases."
+            ),
             "lead_silent_below_db": LEAD_SILENT_BELOW_DB,
             "track_sounding_within_db": TRACK_SOUNDING_WITHIN_DB,
             "bridged_dip_seconds": BRIDGED_DIP_FRAMES * FRAME / RATE,
@@ -1789,7 +1792,7 @@ def parse_args() -> argparse.Namespace:
         nargs="+",
         metavar="ID",
         help=(
-            "only these songs, such as a04; their entries of an "
+            "only these songs, such as a01; their entries of an "
             "existing <out>/check.json are replaced and the others "
             "kept"
         ),

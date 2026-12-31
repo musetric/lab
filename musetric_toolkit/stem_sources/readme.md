@@ -46,10 +46,10 @@ so do the others.
 
 | File | Keys |
 | --- | --- |
-| `clean/bank` | `dry_by_ear_1` to `_12` and `quiet_by_measure_13` to `_31` and `_61`: a song each whose voice is clean, by ear or by measurement. 9 to 12 and 29 to 31 are kept for testing. `more_voices_32` to `_34`: a song each. `held_noises_39` to `_61`: a song each whose noise is never taught. `motor_sounds`, `steady_by_ear`, `reverb_kept`, `only_to_hear`, `new_to_the_networks`, `under_the_singing`: lists of songs. `not_surely_noise`: `{"song": "reason"}` |
+| `clean/bank` | `dry_by_ear_1` to `_12` and `quiet_by_measure_13` to `_31` and `_61`: a song each whose voice is clean, by ear or by measurement. 9 to 12 and 29 to 31 are kept for testing. `more_voices_32` to `_34`: a song each. `held_noises_39` to `_61`: a song each whose noise is never taught. `motor_sounds`, `steady_by_ear`, `reverb_kept`, `only_to_hear`, `new_to_the_networks`, `under_the_singing`: lists of songs. `not_surely_noise`: `{"song": "reason"}`. `also_skipped`: `{"song": [[from, to]]}`, seconds of a clean voice that are left out beside `skip` of the song |
 | `clean/check_cleaner` | `whispers`: a list of clips. `named_breaths_2` to `_7`: a song each |
 | `clean/check_noise_floor` | `_voice_noisy_over_16_khz__1`: a song |
-| `clean/guaranteed` | `ours_1` to `_6`, `more_of_ours_7`, `_8`, `_10`: a song each. `more_of_ours_9`: a file. `low_ends_11` to `_16`: song and file in turn |
+| `clean/guaranteed` | `ours_1` to `_6`, `more_of_ours_7`, `_8`, `_10`: a song each. `more_of_ours_9`: a file. `low_ends_11` to `_16`: song and file in turn. `ours_17`: the song of a piano. `more_of_ours_18`, `_19`: the files of songs 7 and 10. `soprano_20`, `_21`: the song and the file of the voice that all others are measured against |
 | `clean/train_cleaner` | `testing_bands`: a list of songs. `without_band_2`: a song |
 | `eyes/pause_clock` | `known_1`, `known_2`: a song each with regular strokes in the lead |
 | `eyes/pause_noise` | `band_holds_the_singer`, `cleaner_tests`: lists of songs |

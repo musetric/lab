@@ -51,8 +51,8 @@ learns from it and `check_loudness.py` reads the result.
 | `owners_words.json` | `{"words": [{"sound", "page", "question", "answer"}]}`, what was said of one recording. `sound` is its sha256. The answer has to stand in `answers.json` of that page |
 | `clean_bands.json` D | `[{"song", "person", "why", "tracks": [...], "out": [...]}]`, bands laid together from clean tracks |
 | `synthesised_tracks.json` D | `[{"kind", "song", "track", "half", "file", "why"}]`, instruments that no microphone recorded |
-| `../rounds/steady_noises.json` | `{"pieces": [...], "left_out": [...]}`, written by `stem_sources.rounds.steady_noises` |
-| `../eyes/clean_marks.json` | recordings read as clean or noisy in a spectrogram |
+| `../rounds/steady_noises.json` D | `{"pieces": [...], "left_out": [...]}`, also written by `stem_sources.rounds.steady_noises` |
+| `../eyes/clean_marks.json` D | recordings read as clean or noisy in a spectrogram |
 
 ## The large run
 
@@ -70,7 +70,7 @@ A run reads a list below only when its recipe or its options ask for it.
 | `intervals.json` | `intervals` | by `make_intervals.py` |
 | `unsung.json` | `unsung` | `[{"place", "file", "sha256", "start", "end"}]`, places of strange bands in which nobody sings, written by hand |
 | `next_songs.json` | `next_songs.py`, which makes the list of songs of the next network | `[{"song", "why", ...}]`, one change of a song a row: `wet`, `cut`, `leave_out`, `move` with `to` and `places`, or a whole `new` song |
-| `bands_that_stay.json` | `moved_places.py` | `{song: reason}`, bands that are never moved |
+| `bands_that_stay.json` D | `moved_places.py` | `{song: reason}`, bands that are never moved |
 | `tops.json` D | `clean_songs.py`, which makes the list and the words of a run on clean stems | `[{"song", "stem", "of", "top_hz", "answer"}]` |
 | `moved_places.json`, `second_leads.json` D | given to `--moved-places` and `--second-places` | `[{"song", "band" or "lead": sha256, "places": [[from, to]]}]`, by the programs of the same name |
 | `leads_for_effects.json` | given to `--effects-over` | `[{"song", "why", "fall_db"}]`, by the program of the same name |
@@ -83,7 +83,7 @@ A run reads a list below only when its recipe or its options ask for it.
 | `check_songs.json` D | `check.py`, `curve_points.py`: `[{"song", "singer", "truth", "tracks", "asked", "why", "sha256"}]`, songs nobody learned |
 | `kinds.json` | the makers of moved copies, `outlook.py`, `solo_probe.py`, `label_looks`: `instruments`, `songs`, `solos` and `voices` with their kinds |
 | `earlier_answers.json`, `asked_places.json` | `label_looks`, optional: what was answered by ear before, and places already explained |
-| `left_out.json` D | `withheld`: `{"kinds": {name: [song]}, "share_a_twin": [[name, name]]}` |
+| `left_out.json` | `withheld`: `{"kinds": {name: [song]}, "share_a_twin": [[name, name]]}` |
 | `held_sounds.json`, `other_violins.json` | `held_sounds.py`, `second_guard.py`: sounds a young network takes for a voice |
 | `noise_trials.json`, `effect_songs.json`, `room_hits.json` | `noise_trial.py`, `effect_apart.py`, `recorded_room.py`: the songs and the recorded hits they measure |
 | `voice_left.json`, `own_effects.json`, `calm_rests.json` | the modules of the same name, `more_noise.py` for the last |
@@ -97,7 +97,7 @@ stops when it is missing and says which.
 
 | File | Keys |
 | --- | --- |
-| `held_seconds` | `over the quarter`: `{voice: "stays" or "goes"}`. A voice of which more than a quarter is held is refused until this says what becomes of it |
+| `held_seconds` D | `over the quarter`: `{voice: "stays" or "goes"}`. A voice of which more than a quarter is held is refused until this says what becomes of it. From the dataset it comes without an answer |
 | `second_guard` | `named, and yet free to learn`: `{record: [name]}`, makers named by a guarded record who may be learned from. Without the file nobody is excepted |
 | `check` | `learned` and `placed`: songs that are checked beside those nobody learned |
 | `check_loudness` | `long held`: recordings with long notes. `of the opera`: how the names of one group begin, for a row of its own |

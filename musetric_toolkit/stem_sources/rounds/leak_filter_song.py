@@ -310,7 +310,7 @@ def main() -> None:
     parser.add_argument(
         "--voices",
         nargs="+",
-        help="such as f06:dry_lead; all voices with a leak if left out",
+        help="such as a01:dry_lead; all voices with a leak if left out",
     )
     parser.add_argument(
         "--work", type=Path, required=True, help="where what was taken is kept"

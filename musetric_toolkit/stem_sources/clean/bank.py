@@ -233,7 +233,7 @@ def leads(songs: dict[str, dict]) -> list[dict]:
                 skip = [
                     [seconds(part) for part in place]
                     for place in songs[name].get("skip", ())
-                ] + ([[44.0, 46.0]] if name == "d13" else [])
+                ] + SETTINGS["also_skipped"].get(name, [])
                 rows.append(
                     {
                         "name": f"lead-{name}",
