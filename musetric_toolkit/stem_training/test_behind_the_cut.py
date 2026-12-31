@@ -1,10 +1,19 @@
 from __future__ import annotations
 
+import tempfile
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
+import soundfile as sf
 import torch
 
-from musetric_toolkit.stem_training.behind_the_cut import as_one, stretch_that_sings
+from musetric_toolkit.stem_training.behind_the_cut import (
+    as_one,
+    cut,
+    stretch_that_sings,
+)
 from musetric_toolkit.stem_training.check_loudness import power_of
 from musetric_toolkit.stem_training.song_unet import RATE
 
@@ -53,3 +62,25 @@ class BehindTheCut(unittest.TestCase):
         silent, sung = torch.zeros(2, 40 * RATE), noise(1, 60, 0.1)
         begin = stretch_that_sings(torch.cat((silent, sung), 1)) / RATE
         self.assertAlmostEqual(begin, 40 - 0.28 * 60, delta=0.1)
+
+    def test_cuts_of_two_profiles_never_lie_in_one_folder(self) -> None:
+        def by(profile: str) -> mock.Mock:
+            return mock.patch(
+                "musetric_toolkit.denoise_audio.inference.denoise",
+                lambda audio, rate: SimpleNamespace(
+                    remainder=audio / 2, details={"parameters": {"profile": profile}}
+                ),
+            )
+
+        with tempfile.TemporaryDirectory() as held:
+            folder = Path(held)
+            (folder / "mix").mkdir()
+            for name in ("first", "second"):
+                sf.write(folder / "mix" / f"{name}.wav", self.voice.numpy().T, RATE)
+                with by("one"):
+                    cut(folder)
+            sf.write(folder / "mix" / "third.wav", self.voice.numpy().T, RATE)
+            with by("two"), self.assertRaisesRegex(SystemExit, "another profile"):
+                cut(folder)
+            made = sorted(path.name for path in (folder / "cut").glob("*.flac"))
+            self.assertEqual(made, ["first-cleaned.flac", "second-cleaned.flac"])
