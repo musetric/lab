@@ -56,6 +56,8 @@ def repair(
     audio: np.ndarray,
     cleaned: np.ndarray,
     taken: np.ndarray,
+    *,
+    exact: bool = True,
 ) -> tuple[np.ndarray, np.ndarray]:
     operations = _operations(row)
     spec = row["raw_rebuild"]
@@ -64,7 +66,7 @@ def repair(
         if (
             signal.shape != (spec["frames"], spec["channels"])
             or not np.isfinite(signal).all()
-            or pcm_hash(signal) != before[name]["pcm_s32le_sha256"]
+            or (exact and pcm_hash(signal) != before[name]["pcm_s32le_sha256"])
         ):
             raise ValueError(f"Wrong pre-edit {name} PCM")
     rate = spec["sample_rate"]
@@ -86,6 +88,6 @@ def repair(
                 raise ValueError("Unknown raw repair")
     result = voice / SCALE, noise / SCALE
     for name, signal in (("cleaned", result[0]), ("taken", result[1])):
-        if pcm_hash(signal) != after[name]["pcm_s32le_sha256"]:
+        if exact and pcm_hash(signal) != after[name]["pcm_s32le_sha256"]:
             raise ValueError(f"Wrong post-edit {name} PCM")
     return result

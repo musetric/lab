@@ -89,7 +89,8 @@ def main_cli(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--apply-edits",
         action="store_true",
-        help="Replay manual changes, requiring exact PCM before and after editing",
+        help="Replay manual changes. With --require-exact the PCM before and "
+        "after editing must match the archive",
     )
     parser.add_argument(
         "--require-exact",
@@ -151,7 +152,11 @@ def main_cli(argv: list[str] | None = None) -> None:
         )
         if args.apply_edits:
             layers["cleaned"], layers["taken"] = raw_edits.repair(
-                row, audio, layers["cleaned"], layers["taken"]
+                row,
+                audio,
+                layers["cleaned"],
+                layers["taken"],
+                exact=args.require_exact,
             )
             after = {
                 "input": hashes["input"],
@@ -168,8 +173,8 @@ def main_cli(argv: list[str] | None = None) -> None:
                 },
                 applied_edits=spec["manual_repair_count"],
             )
-        elif not all(matches.values()):
-            logging.warning("One or more pre-edit layers differ from the archive")
+        if not all(report["archive"].values()):
+            logging.warning("One or more layers differ from the archive")
     save_results(args.output, RATE, layers, report, flac=args.flac24)
     if args.require_exact and not all(report.get("archive", {}).values()):
         raise SystemExit(1)
