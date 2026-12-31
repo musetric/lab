@@ -475,7 +475,7 @@ class ListeningServer(ThreadingHTTPServer):
 class ListeningHandler(BaseHTTPRequestHandler):
     server: ListeningServer
     protocol_version = "HTTP/1.1"
-    server_version = "musetric-listening"
+    server_version = "musetric-stem-listening"
 
     def log_message(self, format: str, *args) -> None:
         if self.server.verbose:
