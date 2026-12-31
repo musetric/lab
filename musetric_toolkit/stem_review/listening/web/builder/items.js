@@ -1,3 +1,4 @@
+import { attachComments } from './comments.js';
 import { dataUrl, el } from './dom.js';
 import { questionTabs } from './items-before.js';
 import { renderItem as renderReview } from './items-review.js';
@@ -72,6 +73,7 @@ export function renderItem(item, round, questions) {
   questions.begin(item);
   const built = item.parts.length ? renderReview(item, round, questions) : card(item, questions);
   questions.connect(built.player);
+  attachComments(item, built, questions);
   if (!item.parts.length) return built;
   const { view, player } = built;
   if (item.context || item.images.length) view.querySelector('.details').prepend(...material(item).flat().filter(Boolean));

@@ -4,6 +4,11 @@ import { Player as ReviewPlayer } from './player-review.js';
 export class Player extends ReviewPlayer {
   mix = false;
 
+  start(from, exact = false) {
+    if (from === undefined && !this.loop.range && this.position < this.dur()) return super.start(this.position, true);
+    return super.start(from, exact);
+  }
+
   flip(track, what) {
     if (this.mix && what) SharedPlayer.prototype.flip.call(this, track, what);
     else super.flip(track, what);

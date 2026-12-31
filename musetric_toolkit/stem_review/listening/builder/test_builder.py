@@ -128,6 +128,88 @@ class TestBuilder(unittest.TestCase):
         self.assertIn(b"/open/round#a", render(read_plans(index)))
         self.assertEqual(len(book.log_path.read_bytes().splitlines()), 1)
 
+    def test_comments_with_independent_markers(self) -> None:
+        example("quality", self.plan, [self.audio, self.other])
+        meta = build(self.plan, self.dest)
+        book = RoundBook(self.dest, meta)
+        item = meta["items"][0]
+        original, candidate, removed = [p["file"] for p in item["parts"]]
+        question = item["questions"][0]["id"]
+        view = dict(start=200, end=7200, low_hz=50, high_hz=6000)
+        point = dict(start=400, cursor=400, end=None, view=view)
+        loop = dict(start=800, cursor=2000, end=2400, view=view)
+        mix = dict(
+            mode="difference",
+            version=candidate,
+            enabled=[candidate],
+            solo=[removed],
+            layers=[removed],
+            loudness_db=6,
+            lift=True,
+        )
+        markers = [
+            dict(time=point, mix=None, tab=None),
+            dict(time=None, mix=mix, tab=None),
+            dict(time=loop, mix=mix, tab=None),
+        ]
+        general = dict(
+            id="whole", text="Track note", labels=[], question=None, markers=[]
+        )
+        first = dict(
+            general,
+            id="first",
+            question=question,
+            text="Lip movements",
+            labels=["Mouth"],
+            markers=markers,
+        )
+        second = dict(general, id="second", question=question, text="Keep this breath")
+        notes = [general, first, second]
+        key = "comments:" + item["id"]
+        answers = {key: json.dumps(notes)}
+        book.replace(0, answers)
+        self.assertEqual(RoundBook(self.dest, meta).answers, answers)
+        out = self.root / "labels.jsonl"
+        export(self.dest, out)
+        record = read(out)
+        self.assertEqual(record["comments"], notes)
+        index = self.root / "library.json"
+        write(index, {"round": dict(page="builder", data=str(self.dest), port=8765)})
+        page = render(read_plans(index))
+        self.assertIn(b"Lip movements", page)
+        self.assertIn(b"0.025 s", page)
+        self.assertIn(b"/open/round#item-1", page)
+        self.assertFalse(record["complete"])
+        self.assertIn(question, record["missing"])
+        self.assertIsNone(record["answers"][0]["comment"])
+        for invalid in [
+            [first, first],
+            [dict(first, question="wrong")],
+            [dict(general, text="")],
+            [dict(first, labels=[None])],
+        ]:
+            with self.assertRaises(ValueError):
+                book.replace(1, {key: json.dumps(invalid)})
+        for invalid_marker in [
+            dict(time=None, mix=None, tab=None),
+            dict(markers[0], time=dict(point, cursor=300)),
+            dict(markers[0], time=dict(loop, end=8001)),
+            dict(markers[0], time=dict(loop, end=810, cursor=800)),
+            dict(markers[0], time=dict(loop, view=dict(view, high_hz=0))),
+            dict(markers[1], mix=dict(mix, layers=[original])),
+            dict(markers[1], mix=dict(mix, version=removed)),
+            dict(markers[1], mix=dict(mix, solo=["bad"])),
+            dict(markers[2], tab="wrong"),
+        ]:
+            bad = dict(first, markers=[invalid_marker])
+            with self.assertRaises(ValueError):
+                book.replace(1, {key: json.dumps([bad])})
+        self.assertEqual(book.answers, answers)
+        self.assertEqual(book.revision, 1)
+        book.replace(1, answers | {question: "Keep"})
+        export(self.dest, self.root / "next.jsonl")
+        self.assertTrue(read(self.root / "next.jsonl")["complete"])
+
     def test_no_events_is_explicit(self) -> None:
         example("noise", self.plan, [self.audio])
         meta = build(self.plan, self.dest)

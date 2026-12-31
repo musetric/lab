@@ -2,6 +2,7 @@ import json
 from collections.abc import Iterator
 from pathlib import Path
 
+from musetric_toolkit.stem_review.listening.builder.comments import decode_comments
 from musetric_toolkit.stem_review.listening.builder.forms import (
     frame,
     number,
@@ -63,6 +64,12 @@ def records(meta: dict, answers: dict) -> Iterator[dict]:
     for item in meta["items"]:
         lift = "set" + item["id"] + ".lift-silence"
         unused.discard(lift)
+        comment_key = "comments:" + item["id"]
+        unused.discard(comment_key)
+        try:
+            comments = decode_comments(answers.get(comment_key, "[]"), item)
+        except (ValueError, TypeError, KeyError, OverflowError) as error:
+            raise ValueError(f"Invalid comments for {item['id']}") from error
         labels = []
         required = []
         for q in item["questions"]:
@@ -98,6 +105,7 @@ def records(meta: dict, answers: dict) -> Iterator[dict]:
             complete=not required,
             missing=required,
             answers=labels,
+            comments=comments,
         )
     if unused:
         raise ValueError(f"Unknown answer IDs: {sorted(unused)}")
