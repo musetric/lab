@@ -37,7 +37,7 @@ these paths as arguments.
 
 ## Settings files
 
-Eleven modules read a list that only the project can give. Each file is a
+Twelve modules read a list that only the project can give. Each file is a
 JSON object. A command that needs one stops when it is missing and says
 where it belongs. `--help` works without any. A song below is its id in
 the project, and a range such as `ours_1` to `ours_6` means one key for
@@ -55,6 +55,7 @@ so do the others.
 | `eyes/pause_noise` | `band_holds_the_singer`, `cleaner_tests`: lists of songs |
 | `rounds/albumdb` | `record_url_1`: an address. `notes`: `{"song": ["line"]}` |
 | `rounds/ccmixter` | `songs`: a list of `{"item", "title", "parts": [{"name", "label", "role", "sources": [reference]}]}`. `file_notes`, `entry_notes`: pairs of a reference and a note. `balance`: `{"song": ["name", [reference]]}`. `mix_holds`, `tracks_held`, `page_notes`, `fields`: objects of notes. `skip_featured_artist`, `harmony_test`: a song. `harmony_take`: a part |
+| `rounds/steady_noises` | `halves_by_hand`: `{"person": "learning"}` or `"testing"`, the people whose side is not drawn. `without_a_singer`: the person to whom a rest without a singer belongs. `rounds/struck_noises` reads it too |
 | `rounds/tally` | `classes`: `{"class": [songs]}`. `heard_again`: `{"song": "folder"}`. `overlap_3` to `_23`: a song each |
 | `sources/planted` | `voices_1` to `_11`: a song each. In pairs they name a voice and the band planted into it, with the song `018` always fifth in the row. `noises`: a list of six noises of the bank |
 
