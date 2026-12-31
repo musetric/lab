@@ -68,6 +68,9 @@ A run reads a list below only when its recipe or its options ask for it.
 | `tuned_voices.json` | `tuned` | by `tuned_voices.py` |
 | `other_notes.json` | `raised`, `louder` | by `other_notes.py` |
 | `intervals.json` | `intervals` | by `make_intervals.py` |
+| `unsung.json` | `unsung` | `[{"place", "file", "sha256", "start", "end"}]`, places of strange bands in which nobody sings, written by hand |
+| `next_songs.json` | `next_songs.py`, which makes the list of songs of the next network | `[{"song", "why", ...}]`, one change of a song a row: `wet`, `cut`, `leave_out`, `move` with `to` and `places`, or a whole `new` song |
+| `bands_that_stay.json` | `moved_places.py` | `{song: reason}`, bands that are never moved |
 | `tops.json` D | `clean_songs.py`, which makes the list and the words of a run on clean stems | `[{"song", "stem", "of", "top_hz", "answer"}]` |
 | `moved_places.json`, `second_leads.json` D | given to `--moved-places` and `--second-places` | `[{"song", "band" or "lead": sha256, "places": [[from, to]]}]`, by the programs of the same name |
 | `leads_for_effects.json` | given to `--effects-over` | `[{"song", "why", "fall_db"}]`, by the program of the same name |
@@ -84,6 +87,7 @@ A run reads a list below only when its recipe or its options ask for it.
 | `held_sounds.json`, `other_violins.json` | `held_sounds.py`, `second_guard.py`: sounds a young network takes for a voice |
 | `noise_trials.json`, `effect_songs.json`, `room_hits.json` | `noise_trial.py`, `effect_apart.py`, `recorded_room.py`: the songs and the recorded hits they measure |
 | `voice_left.json`, `own_effects.json`, `calm_rests.json` | the modules of the same name, `more_noise.py` for the last |
+| `bleed.json`, `noise-in-voices.json` in `queue/` of the audio folder | `data_audit.py` reads both, `mover.py` the first, `next_songs.py --noise`, `still_lines_rule.py` and `still_lines_trial.py` the second. Written by `bleed` and `noise_in_voices` of `stem_sources.rounds` |
 
 ## Settings of one project
 
