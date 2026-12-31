@@ -99,11 +99,12 @@ LEARNING_READERS = 15
 
 def tracks_of_ours() -> tuple[tuple[str, str, str, str, int], ...]:
     one, two, three, bass, guitar, lead = SETTINGS.numbered("ours", 1, 6)
+    piano = SETTINGS["ours_17"]
     return (
         (BAND, one, "instrumental", "learning", 0),
         (BAND, two, "instrumental", "learning", 0),
         (BAND, three, "instrumental", "testing", 0),
-        (SOLO, "piano-living", "piano, keys", "learning", 0),
+        (SOLO, piano, "piano, keys", "learning", 0),
         (SOLO, bass, "every hair - fretless bass", "learning", 0),
         (SOLO, guitar, "every hair - main guitar", "learning", 0),
         (SOLO, lead, "lead guitar", "learning", 0),
@@ -112,22 +113,20 @@ def tracks_of_ours() -> tuple[tuple[str, str, str, str, int], ...]:
 
 def more_tracks_of_ours() -> tuple[tuple[str, str, str, str], ...]:
     synthesizer, bass, bass_file, drum = SETTINGS.numbered("more_of_ours", 7, 10)
+    synthesizer_file, drum_file = SETTINGS.numbered("more_of_ours", 18, 19)
     return (
         (
             synthesizer,
             "synthesizer bass",
             "learning",
-            (
-                "round-5/originals/acantilados/ACANTILADOS/ACANTILADOS/"
-                "132BPM 1-- BAJO SYNTH.wav"
-            ),
+            synthesizer_file,
         ),
         (bass, "bass", "testing", bass_file),
         (
             drum,
             "bass drum",
             "learning",
-            "round-2/originals/stems_mixed_dry/03 Karma/drums_kick.wav",
+            drum_file,
         ),
     )
 
@@ -586,13 +585,14 @@ def main() -> None:
         *more_of_ours(),
         *low_ends(),
     ]
+    soprano, soprano_file = SETTINGS.numbered("soprano", 20, 21)
     rows.append(
         row_of(
             VOICE,
-            "n14",
+            soprano,
             "dry_lead",
             "testing",
-            "round-15/stems/n14/lead_fx.flac",
+            soprano_file,
             59.0,
             None,
             (

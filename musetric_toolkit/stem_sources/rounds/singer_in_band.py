@@ -164,7 +164,7 @@ def main() -> None:
         required=True,
         help=(
             "song:stem that may hold a singer, such as "
-            "h03:instrumental, and :voice for one voice only"
+            "a01:instrumental, and :voice for one voice only"
         ),
     )
     parser.add_argument("--out", type=Path, required=True)

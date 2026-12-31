@@ -168,7 +168,7 @@ def parse_args() -> argparse.Namespace:
         nargs="+",
         required=True,
         metavar="ID/TRACK",
-        help="such as d09/lead-vocal",
+        help="such as a01/lead-vocal",
     )
     parser.add_argument(
         "--out", type=Path, required=True, help="the JSON file to write"
