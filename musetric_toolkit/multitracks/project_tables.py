@@ -50,6 +50,38 @@ TABLES: dict[str, tuple[str, tuple[str, ...]]] = {
     "music": ("metadata/music.jsonl", ("id", "gain_db")),
     "rooms": ("metadata/rooms.jsonl", ("id", "sha256", "room_db", "under_db")),
 }
+OUTSIDE = {
+    "outside_steady_noises": (
+        "metadata/outside_steady_noises.jsonl",
+        (
+            *("id", "experiment", "side"),
+            *("noise", "kind", "sound", "author", "start_s", "end_s"),
+            *("top_hz", "holes", "license", "license_url", "source_page", "page"),
+            *("sample_rate", "channels"),
+            *("archive", "file", "sha256", "take_channels", "samples_sha256"),
+        ),
+    ),
+    "outside_noises": (
+        "metadata/outside_noises.jsonl",
+        (
+            *("id", "experiment", "side"),
+            *("sort", "kind", "sound", "recorder", "start_s", "end_s"),
+            *("page", "author", "license", "license_url", "archive", "file", "sha256"),
+            *("sample_rate", "channels"),
+        ),
+    ),
+    "outside_rooms": (
+        "metadata/outside_rooms.jsonl",
+        (
+            *("id", "experiment", "side"),
+            *("room", "set", "position", "reverb_s", "page", "author"),
+            *("license", "license_url", "archive", "inner_archive", "files"),
+            *("measurement", "variable", "capsules", "sample_rate", "remove_mean"),
+            *("start_sample", "end_sample", "peak", "fade_out_samples"),
+            *("echo_from_s", "echo_to_s", "samples_sha256"),
+        ),
+    ),
+}
 SOMEWHERE = {
     "files": ("is_alternate", "review_only", "incomplete"),
     "events": ("recipe_rules",),
@@ -77,7 +109,7 @@ PAGES = {NOT_READ: SHUT[1], "no_page_found": UNKNOWN[0], "read": OPEN[1]}
 
 
 def table(root: Path, name: str) -> list[dict]:
-    place, needed = TABLES[name]
+    place, needed = (TABLES | OUTSIDE)[name]
     path = root / place
     if not path.is_file():
         raise ValueError(f"The dataset has no table {place}")

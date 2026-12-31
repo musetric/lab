@@ -57,6 +57,7 @@ def project(root: Path, output: Path, *, link: bool = False) -> dict[str, int]:
         TRAIN / "noise_sides.json": songs.noise_sides(data, learned.songs),
         TRAIN / "held_seconds.json": lists.held_seconds(data),
         TRAIN / "held_seconds.settings.json": lists.held_seconds_settings(data),
+        TRAIN / "check_loudness.settings.json": {"long held": [], "of the opera": []},
         TRAIN / "heard_clean.json": [],
         TRAIN / "owners_words.json": {"words": []},
         ROOMS / "own-noise.json": lists.rooms(data, teach=True),
