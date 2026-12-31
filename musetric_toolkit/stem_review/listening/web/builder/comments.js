@@ -1,4 +1,4 @@
-import { button, labelEditor, marker, tag } from './comment-fields.js';
+import { button, labelEditor, marker } from './comment-fields.js';
 import { captureMix, captureTime, recall } from './context.js';
 import { el } from './dom.js';
 import { fitToText, growingField } from './growing.js';
@@ -19,14 +19,13 @@ export function attachComments(item, { view, player, tabs }, questions) {
   const key = 'comments:' + item.id;
   const notes = JSON.parse(answers.get(key) || '[]');
   const value = el('textarea', { hidden: true, 'data-pid': key });
-  const list = el('div', { class: 'comment-list', role: 'list', 'aria-label': 'Comments' });
   const marks = el('div');
   player?.timeline.grid.append(marks);
   const loud = document.querySelector('.loud input');
   const lift = document.querySelector('.lift input');
-  const removed = [];
-  const fields = new Map(item.questions.map((field) => [field.id, field]));
   const previous = new Map();
+  const fields = new Map(item.questions.map((field) => [field.id, field]));
+  const lists = new Map();
   for (const field of item.questions) {
     const pid = field.id + '.note';
     if (!field.comment || !answers.text(pid)) continue;
@@ -35,68 +34,46 @@ export function attachComments(item, { view, player, tabs }, questions) {
     notes.push(note);
     questions.add({ item: item.id, qid: pid, text: field.text, n: '+', optional: true, number: el('span'), parts: [{ pid, label: 'comment' }] });
   }
-  const undo = button('Undo', 'Undo removal', () => {
-    removed.pop()();
-    list.hidden = false;
-    draw();
-    save();
-  });
-  const toggle = button('', 'Toggle comments', () => {
-    list.hidden = !list.hidden;
-    refresh();
-  });
-  const tools = el('div', { class: 'comment-tools' });
-  if (!answers.readOnly) {
-    tools.append(button('+ Comment', 'Add comment', () => add(null)));
-    for (const node of view.querySelectorAll('.qt[data-field]')) {
-      const field = fields.get(node.dataset.field);
-      const plus = button('+', 'Comment on ' + field.text, () => add(field.id));
-      plus.classList.add('question-comment');
-      node.prepend(plus);
-    }
-  }
-  tools.append(toggle, undo);
-  view.append(el('div', { class: 'comments', hidden: answers.readOnly && !notes.length }, [tools, list, value]));
   questions.add({
     item: item.id, qid: key, text: 'Comments', n: '+', optional: true, number: el('span'),
     parts: [{ pid: key, label: '' }]
   });
-
-  function snapshot(kind) {
-    return {
-      time: kind === 'mix' ? null : captureTime(item, player),
-      mix: kind === 'time' ? null : captureMix(item, player, Number(loud.value), lift.checked),
-      tab: tabs?.tabs[tabs.at].name ?? null
-    };
+  view.append(value);
+  mount(null, tabs.comments.content);
+  for (const node of view.querySelectorAll('.qt[data-field]')) {
+    const container = el('div', { class: 'comments', hidden: true });
+    node.nextElementSibling.after(container);
+    mount(node.dataset.field, container, node);
   }
+  for (const note of notes) lists.get(note.question).append(render(note));
+  refresh();
 
-  function restore(entry) {
-    if (tabs) tabs.show(tabs.tabs.findIndex((tab, index) => index > 0 && tab.name === entry.tab));
-    recall(item, player, entry);
-    if (entry.mix) {
-      loud.value = String(entry.mix.loudness_db);
-      loud.dispatchEvent(new Event('input'));
-      lift.checked = entry.mix.lift;
-      lift.dispatchEvent(new Event('change'));
+  function mount(question, container, heading) {
+    const title = heading ? 'Comment on ' + fields.get(question).text : 'Add comment';
+    const list = el('div', { class: 'comment-list', role: 'list', 'aria-label': heading ? title : 'Comments' });
+    lists.set(question, list);
+    if (!answers.readOnly) {
+      const add = button('+ Comment', title, () => {
+        const note = emptyNote(question);
+        notes.push(note);
+        const row = render(note);
+        list.append(row);
+        refresh();
+        row.querySelector('textarea').focus({ preventScroll: true });
+        row.scrollIntoView({ block: 'nearest' });
+      });
+      add.classList.add('add-comment');
+      (heading ?? container).prepend(add);
     }
-  }
-
-  function add(question) {
-    const note = emptyNote(question);
-    notes.push(note);
-    list.hidden = false;
-    const row = render(note);
-    list.append(row);
-    refresh();
-    row.querySelector('textarea').focus({ preventScroll: true });
-    row.scrollIntoView({ block: 'nearest' });
+    container.append(list);
   }
 
   function refresh() {
-    undo.hidden = !removed.length;
-    toggle.hidden = !notes.length;
-    toggle.textContent = (list.hidden ? 'Show ' : 'Hide ') + notes.length;
-    toggle.setAttribute('aria-expanded', String(!list.hidden));
+    for (const [question, list] of lists) {
+      if (question) list.parentElement.hidden = !list.childElementCount;
+    }
+    const count = notes.filter((note) => !note.question).length;
+    tabs.count.textContent = count ? String(count) : '';
     if (player) {
       const timed = notes.flatMap((note) => note.markers).filter((entry) => entry.time);
       marks.replaceChildren(...timed.map((entry) => mark(item.bounds, entry.time)));
@@ -116,50 +93,50 @@ export function attachComments(item, { view, player, tabs }, questions) {
     refresh();
   }
 
-  function remove(array, entry) {
-    const index = array.indexOf(entry);
-    removed.push(() => array.splice(index, 0, entry));
-    array.splice(index, 1);
-    draw();
-    save();
+  function restore(entry) {
+    recall(item, player, entry);
+    if (entry.mix) {
+      loud.value = String(entry.mix.loudness_db);
+      loud.dispatchEvent(new Event('input'));
+      lift.checked = entry.mix.lift;
+      lift.dispatchEvent(new Event('change'));
+    }
   }
 
-  function anchors(note) {
-    const box = el('div', { class: 'comment-anchors' });
+  function markers(note, field) {
     const chips = el('div', { class: 'comment-chips' });
-    function change(entry, key) {
-      const before = entry[key];
-      if (before && !(entry.time && entry.mix)) {
-        remove(note.markers, entry);
-        return;
-      }
-      if (before) removed.push(() => { entry[key] = before; });
-      entry[key] = before ? null : snapshot(key)[key];
-      update();
+    function remove(entry, part) {
+      entry[part] = null;
+      if (!entry.time && !entry.mix) note.markers.splice(note.markers.indexOf(entry), 1);
+      draw();
       save();
     }
-    function update() {
+    function draw() {
       chips.replaceChildren(...note.markers.map((entry) => marker(
-        item, entry, () => restore(entry), !answers.readOnly && ((key) => change(entry, key))
+        item, entry, () => restore(entry), !answers.readOnly && ((part) => remove(entry, part))
       )));
     }
-    function attach(kind) {
-      note.markers.push(snapshot(kind));
-      update();
-      save();
+    if (!answers.readOnly) {
+      const add = button('+ Marker', 'Add marker', (event) => {
+        note.markers.push({
+          time: event.altKey && !event.shiftKey ? null : captureTime(item, player),
+          mix: event.shiftKey && !event.altKey ? null : captureMix(item, player, Number(loud.value), lift.checked),
+          tab: item.questions[0].tab ? tabs.review.name : null
+        });
+        draw();
+        save();
+        chips.lastElementChild.scrollIntoView({ block: 'nearest' });
+      });
+      add.classList.add('add-marker');
+      field.classList.add('with-marker');
+      field.append(add);
     }
-    if (!answers.readOnly) box.append(
-      button('+ Time', 'Add point or loop', () => attach('time')),
-      button('+ Mix', 'Add mix', () => attach('mix')),
-      button('+ Both', 'Add time and mix together', () => attach('both'))
-    );
-    box.append(chips);
-    update();
-    return box;
+    draw();
+    return chips;
   }
 
   function render(note) {
-    const field = growingField({ 'aria-label': 'Free comment', placeholder: 'Comment', readonly: answers.readOnly, autocomplete: 'off' });
+    const field = growingField({ 'aria-label': 'Comment', placeholder: 'Comment', readonly: answers.readOnly, autocomplete: 'off' });
     const input = field.querySelector('textarea');
     input.value = note.text;
     fitToText(input);
@@ -168,20 +145,26 @@ export function attachComments(item, { view, player, tabs }, questions) {
       fitToText(input);
       save();
     });
-    const question = fields.get(note.question);
-    const context = el('div', { class: 'comment-context' }, [
-      question?.tab && tag(question.tab), tag(question?.text ?? (player ? 'Track' : 'Item')),
-      labelEditor(note, answers.readOnly, save)
+    const row = el('div', { class: 'comment-row', role: 'listitem' }, [
+      field, (!player || note.labels.length > 0) && labelEditor(note, answers.readOnly, save)
     ]);
-    return el('div', { class: 'comment-row', role: 'listitem' }, [
-      context, field, !answers.readOnly && button('×', 'Remove comment', () => remove(notes, note)),
-      player && anchors(note)
-    ]);
+    if (!answers.readOnly) {
+      const remove = button('×', 'Remove comment', () => {
+        const index = notes.indexOf(note);
+        notes.splice(index, 1);
+        const undo = button('Undo deletion', 'Undo deletion', () => {
+          notes.splice(Math.min(index, notes.length), 0, note);
+          undo.replaceWith(row);
+          save();
+        });
+        if (note.text.trim() || note.labels.length || note.markers.length) row.replaceWith(undo);
+        else row.remove();
+        save();
+      });
+      remove.classList.add('remove-comment');
+      row.append(remove);
+    }
+    if (player) row.append(markers(note, field));
+    return row;
   }
-
-  function draw() {
-    list.replaceChildren(...notes.map(render));
-    refresh();
-  }
-  draw();
 }

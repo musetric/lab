@@ -48,13 +48,13 @@ for an explicit full review.
   frame position. Mark repeated sounds separately. A point has no end.
   `No events` records an explicit empty list. Missing answers are null.
 
-Use `+ Comment` for the item or `+` beside a question. Each accepts multiple
-comments. They start without markers and never count as required answers.
-In a comment, add labels separated by commas. Use `+ Time` for the current
-point or active loop, `+ Mix` for what you hear or `+ Both` for a pair.
-Repeat for each occurrence. Select a marker to return to it on pause.
+Open `Comments` for free notes or use `+ Comment` beside a question.
+Each accepts multiple comments without affecting progress. In an audio
+comment, `+ Marker` captures the playhead or active loop and the mix.
+Hold Shift for time alone or Alt for the mix alone. Repeat for each
+occurrence. Select a marker to restore its context with playback paused.
 A time restores the spectrogram view. A mix restores the layers, version
-and listening levels. Use `×` to remove either part and `Undo` to recover it.
+and listening levels. Use `×` to remove either part.
 
 Exported `comments` link to a question by ID or to the item with a null
 question. Each marker has a nullable `time` and `mix`. Time positions and
