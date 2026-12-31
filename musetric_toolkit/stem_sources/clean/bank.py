@@ -7,6 +7,7 @@ import json
 import math
 import re
 from concurrent.futures import ProcessPoolExecutor
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -36,7 +37,11 @@ from musetric_toolkit.stem_training.voice_noise import (
     told,
 )
 
-SETTINGS = catalog("clean", "bank")
+SETTINGS = catalog(
+    "clean",
+    "bank",
+    "the songs whose voices, noises and rooms make up the bank of the cleaner",
+)
 ROOT = STEM_PROJECT
 if __name__ == "__main__":
     give_way()
@@ -48,66 +53,11 @@ OPERA, VOCALSET, METAL = (
     for number in (3628247, 1442513, 17813678)
 )
 LEARNING, TESTING = ("learning", "testing")
-DRY_BY_EAR = {
-    LEARNING: (
-        SETTINGS.get("dry_by_ear_1", "unconfigured-dry_by_ear_1"),
-        SETTINGS.get("dry_by_ear_2", "unconfigured-dry_by_ear_2"),
-        SETTINGS.get("dry_by_ear_3", "unconfigured-dry_by_ear_3"),
-        SETTINGS.get("dry_by_ear_4", "unconfigured-dry_by_ear_4"),
-        SETTINGS.get("dry_by_ear_5", "unconfigured-dry_by_ear_5"),
-        SETTINGS.get("dry_by_ear_6", "unconfigured-dry_by_ear_6"),
-        SETTINGS.get("dry_by_ear_7", "unconfigured-dry_by_ear_7"),
-        SETTINGS.get("dry_by_ear_8", "unconfigured-dry_by_ear_8"),
-    ),
-    TESTING: (
-        SETTINGS.get("dry_by_ear_9", "unconfigured-dry_by_ear_9"),
-        SETTINGS.get("dry_by_ear_10", "unconfigured-dry_by_ear_10"),
-        SETTINGS.get("dry_by_ear_11", "unconfigured-dry_by_ear_11"),
-        SETTINGS.get("dry_by_ear_12", "unconfigured-dry_by_ear_12"),
-    ),
-}
-QUIET_BY_MEASURE = {
-    LEARNING: (
-        SETTINGS.get("quiet_by_measure_13", "unconfigured-quiet_by_measure_13"),
-        SETTINGS.get("quiet_by_measure_14", "unconfigured-quiet_by_measure_14"),
-        SETTINGS.get("quiet_by_measure_15", "unconfigured-quiet_by_measure_15"),
-        SETTINGS.get("quiet_by_measure_16", "unconfigured-quiet_by_measure_16"),
-        SETTINGS.get("quiet_by_measure_17", "unconfigured-quiet_by_measure_17"),
-        SETTINGS.get("quiet_by_measure_18", "unconfigured-quiet_by_measure_18"),
-        SETTINGS.get("quiet_by_measure_19", "unconfigured-quiet_by_measure_19"),
-        SETTINGS.get("quiet_by_measure_20", "unconfigured-quiet_by_measure_20"),
-        SETTINGS.get("quiet_by_measure_21", "unconfigured-quiet_by_measure_21"),
-        SETTINGS.get("quiet_by_measure_22", "unconfigured-quiet_by_measure_22"),
-        SETTINGS.get("quiet_by_measure_23", "unconfigured-quiet_by_measure_23"),
-        SETTINGS.get("quiet_by_measure_24", "unconfigured-quiet_by_measure_24"),
-        SETTINGS.get("quiet_by_measure_25", "unconfigured-quiet_by_measure_25"),
-        SETTINGS.get("quiet_by_measure_26", "unconfigured-quiet_by_measure_26"),
-        SETTINGS.get("quiet_by_measure_27", "unconfigured-quiet_by_measure_27"),
-        SETTINGS.get("quiet_by_measure_28", "unconfigured-quiet_by_measure_28"),
-        "071",
-    ),
-    TESTING: (
-        SETTINGS.get("quiet_by_measure_29", "unconfigured-quiet_by_measure_29"),
-        SETTINGS.get("quiet_by_measure_30", "unconfigured-quiet_by_measure_30"),
-        SETTINGS.get("quiet_by_measure_31", "unconfigured-quiet_by_measure_31"),
-    ),
-}
-MORE_VOICES = {
-    (
-        SETTINGS.get("more_voices_32", "unconfigured-more_voices_32"),
-        "double_harmony",
-    ): -68.5,
-    (SETTINGS.get("more_voices_33", "unconfigured-more_voices_33"), "backing"): -70.3,
-    (SETTINGS.get("more_voices_34", "unconfigured-more_voices_34"), "voices"): -69.7,
-}
 WHAT_IT_HOLDS = {
     "tone": "a lone tone",
     "band": "the band, faintly",
     "not asked": "nobody could ask for the band",
 }
-MOTOR_SOUNDS = tuple(SETTINGS.get("motor_sounds", []))
-STEADY_BY_EAR = tuple(SETTINGS.get("steady_by_ear", []))
-REVERB_KEPT = tuple(SETTINGS.get("reverb_kept", []))
 TESTING_OPERA = (
     "TENORE",
     "SOPRANO COLORITURA_",
@@ -118,7 +68,6 @@ TESTING_OPERA = (
 )
 TESTING_VOCALSET = ("female3", "female8", "male4", "male9")
 TESTING_METAL = ("7", "11", "16", "19", "20")
-ONLY_TO_HEAR = tuple(SETTINGS.get("only_to_hear", []))
 WORDS_OF_OTHERS = ("4", "12", "18")
 OPERA_LOWEST = 70.0
 LOUD_DB = -20.0
@@ -148,42 +97,57 @@ OWN, UNHEARD = (
     ROOT / "tools" / "rounds" / f"{name}.json"
     for name in ("noise_bank", "noise_bank_waiting")
 )
-HELD_NOISES = (
-    SETTINGS.get("held_noises_39", "unconfigured-held_noises_39"),
-    SETTINGS.get("held_noises_40", "unconfigured-held_noises_40"),
-    "071",
-    SETTINGS.get("held_noises_41", "unconfigured-held_noises_41"),
-    SETTINGS.get("held_noises_42", "unconfigured-held_noises_42"),
-    SETTINGS.get("held_noises_43", "unconfigured-held_noises_43"),
-    SETTINGS.get("held_noises_44", "unconfigured-held_noises_44"),
-    SETTINGS.get("held_noises_45", "unconfigured-held_noises_45"),
-    SETTINGS.get("held_noises_46", "unconfigured-held_noises_46"),
-    SETTINGS.get("held_noises_47", "unconfigured-held_noises_47"),
-    SETTINGS.get("held_noises_48", "unconfigured-held_noises_48"),
-    SETTINGS.get("held_noises_49", "unconfigured-held_noises_49"),
-    SETTINGS.get("held_noises_50", "unconfigured-held_noises_50"),
-    SETTINGS.get("held_noises_51", "unconfigured-held_noises_51"),
-    SETTINGS.get("held_noises_52", "unconfigured-held_noises_52"),
-    SETTINGS.get("held_noises_53", "unconfigured-held_noises_53"),
-    SETTINGS.get("held_noises_54", "unconfigured-held_noises_54"),
-    SETTINGS.get("held_noises_55", "unconfigured-held_noises_55"),
-    SETTINGS.get("held_noises_56", "unconfigured-held_noises_56"),
-    SETTINGS.get("held_noises_57", "unconfigured-held_noises_57"),
-    SETTINGS.get("held_noises_58", "unconfigured-held_noises_58"),
-    SETTINGS.get("held_noises_59", "unconfigured-held_noises_59"),
-    SETTINGS.get("held_noises_60", "unconfigured-held_noises_60"),
-    *ONLY_TO_HEAR,
-)
 PAUSES, SEEN = (DATA / "eyes" / "pauses", DATA / "eyes" / "noises")
-NEW_TO_THE_NETWORKS = tuple(SETTINGS.get("new_to_the_networks", []))
-NOT_SURELY_NOISE = SETTINGS.get("not_surely_noise", {})
-UNDER_THE_SINGING = tuple(SETTINGS.get("under_the_singing", []))
 LEAST_OVER_A_LEAK_DB, SURE_STEADY, LEAST_STEADY = (10.0, 0.55, 1.0)
 LOUDEST_OWN_DB, LOUDEST_LEAK_DB = (-55.0, -72.0)
 LEAST_MARKED = 1.5
 MOST_STROKES_OF_A_SONG, STROKE_STEP = (5, RATE // 500)
 BEFORE_STROKE, AFTER_STROKE, REST_BESIDE, OUT_OF_THE_QUIET_DB = (0.03, 0.25, 0.03, 4.0)
 KINDS_OF_BANDS = {"low": slice(0, 2), "middle": slice(2, 6), "high": slice(6, 9)}
+
+
+@cache
+def dry_by_ear() -> dict[str, tuple[str, ...]]:
+    return {
+        LEARNING: SETTINGS.numbered("dry_by_ear", 1, 8),
+        TESTING: SETTINGS.numbered("dry_by_ear", 9, 12),
+    }
+
+
+@cache
+def quiet_by_measure() -> dict[str, tuple[str, ...]]:
+    return {
+        LEARNING: (*SETTINGS.numbered("quiet_by_measure", 13, 28), "071"),
+        TESTING: SETTINGS.numbered("quiet_by_measure", 29, 31),
+    }
+
+
+@cache
+def levels_by_the_map() -> dict[tuple[str, str], float]:
+    double, backing, voices = SETTINGS.numbered("more_voices", 32, 34)
+    return {
+        (double, "double_harmony"): -68.5,
+        (backing, "backing"): -70.3,
+        (voices, "voices"): -69.7,
+    }
+
+
+@cache
+def held_noises() -> tuple[str, ...]:
+    return (
+        *SETTINGS.numbered("held_noises", 39, 40),
+        "071",
+        *SETTINGS.numbered("held_noises", 41, 60),
+        *only_to_hear(),
+    )
+
+
+def only_to_hear() -> list[str]:
+    return SETTINGS["only_to_hear"]
+
+
+def new_to_the_networks() -> list[str]:
+    return SETTINGS["new_to_the_networks"]
 
 
 def told_db(power: float) -> float:
@@ -259,8 +223,8 @@ def seconds(time: str) -> float:
 def leads(songs: dict[str, dict]) -> list[dict]:
     rows = []
     for dry, groups, by in (
-        (True, DRY_BY_EAR, "the listener's ear in headphones, rounds 27, 30 and 31"),
-        (False, QUIET_BY_MEASURE, "our measure of the quietest moments, noise alone"),
+        (True, dry_by_ear(), "the listener's ear in headphones, rounds 27, 30 and 31"),
+        (False, quiet_by_measure(), "our measure of the quietest moments, noise alone"),
     ):
         for half, names in groups.items():
             for name in names:
@@ -288,7 +252,7 @@ def leads(songs: dict[str, dict]) -> list[dict]:
 
 def more_voices(songs: dict[str, dict], held: list[dict]) -> list[dict]:
     known, rows = ({row["name"] for row in held}, [])
-    for song, stem in MORE_VOICES:
+    for song, stem in levels_by_the_map():
         if (name := f"lead-{song}-{stem}") not in known:
             pinned, skip = (
                 songs[song]["stems"][stem],
@@ -488,7 +452,7 @@ def steady_noises(
 ) -> list[dict]:
     apart = {
         name
-        for names in (*DRY_BY_EAR.values(), *QUIET_BY_MEASURE.values())
+        for names in (*dry_by_ear().values(), *quiet_by_measure().values())
         for name in names
     }
     tasks = []
@@ -496,10 +460,10 @@ def steady_noises(
         for stem, pinned in song["stems"].items():
             if stem == "instrumental":
                 continue
-            by_ear = name in STEADY_BY_EAR and stem == "dry_lead"
+            by_ear = name in SETTINGS["steady_by_ear"] and stem == "dry_lead"
             if by_ear or (
                 name not in apart
-                and name not in STEADY_BY_EAR
+                and name not in SETTINGS["steady_by_ear"]
                 and ((name, stem) not in leaks | named)
             ):
                 tasks.append(
@@ -527,7 +491,7 @@ def echo_of(job: tuple[str, int, str, str]) -> dict | None:
     row = {
         "name": f"room-{name}-{index}",
         "song": name,
-        "half": TESTING if name in REVERB_KEPT else LEARNING,
+        "half": TESTING if name in SETTINGS["reverb_kept"] else LEARNING,
         "explained": round(explained, 2),
     }
     if explained < EXPLAINED:
@@ -625,7 +589,7 @@ def own_noises(
             row["song"]
             for row in pieces
             if row["half"] == LEARNING
-            and row["song"].removeprefix("page-") in HELD_NOISES
+            and row["song"].removeprefix("page-") in held_noises()
         }
     ):
         raise SystemExit(
@@ -728,7 +692,7 @@ def leak_levels() -> dict[tuple[str, str], float]:
 def held_authors(songs: dict[str, dict]) -> set[str]:
     return {
         authors.plain(who)
-        for song in (*HELD_NOISES, *NEW_TO_THE_NETWORKS)
+        for song in (*held_noises(), *new_to_the_networks())
         if song in songs
         for who in songs[song]["heard"]["voices"]
     }
@@ -736,10 +700,10 @@ def held_authors(songs: dict[str, dict]) -> set[str]:
 
 def half_of_noise(song: str, songs: dict[str, dict], held: set[str]) -> str:
     tested = {
-        *HELD_NOISES,
-        *NEW_TO_THE_NETWORKS,
-        *DRY_BY_EAR[TESTING],
-        *QUIET_BY_MEASURE[TESTING],
+        *held_noises(),
+        *new_to_the_networks(),
+        *dry_by_ear()[TESTING],
+        *quiet_by_measure()[TESTING],
     }
     return (
         TESTING
@@ -775,8 +739,8 @@ def calm_tracks(path: Path, no_voice: Path) -> dict[tuple[str, str], list[dict]]
                 tracks.setdefault((row["song"], row["track"]), []).append(row)
                 break
     for key, rows in tracks.items():
-        if key[0] in NOT_SURELY_NOISE:
-            with_it = NOT_SURELY_NOISE[key[0]]
+        if key[0] in SETTINGS["not_surely_noise"]:
+            with_it = SETTINGS["not_surely_noise"][key[0]]
         elif (
             np.median([row["db"] for row in rows])
             < leaks.get(key, -200.0) + LEAST_OVER_A_LEAK_DB
@@ -850,9 +814,10 @@ def calm_noises(
                     "at": [round(row["from"], 2), round(row["to"], 2)],
                 }
             )
-        only_a_voice = song in {*DRY_BY_EAR[TESTING], *QUIET_BY_MEASURE[TESTING]} - {
-            *NEW_TO_THE_NETWORKS
-        }
+        only_a_voice = song in {
+            *dry_by_ear()[TESTING],
+            *quiet_by_measure()[TESTING],
+        } - {*new_to_the_networks()}
         if (
             not only_a_voice
             and (song, track) not in marked
@@ -943,7 +908,7 @@ def strokes_of(
         json.loads(path.read_text(encoding="utf-8")),
         key=lambda row: (-row["sure"], -row["db"]),
     ):
-        if row["song"] not in shut and row["song"] not in NOT_SURELY_NOISE:
+        if row["song"] not in shut and row["song"] not in SETTINGS["not_surely_noise"]:
             by_song.setdefault(row["song"], []).append(row)
     files, rows = (
         {
@@ -1068,20 +1033,20 @@ def own_by_the_map(rows: list[dict], calm: Path) -> None:  # noqa: C901, PLR0912
             continue
         song, stem = [*row["name"].removeprefix("lead-").split("-"), "dry_lead"][:2]
         row.pop("own_by_the_map", None)
-        if (song, stem) in MORE_VOICES:
-            row["own_by_the_map"] = MORE_VOICES[song, stem]
+        if (song, stem) in levels_by_the_map():
+            row["own_by_the_map"] = levels_by_the_map()[song, stem]
         elif song in levels and stem == "dry_lead":
             row["own_by_the_map"] = round(max(levels[song], row["own_db"]), 1)
         if row["half"] == LEARNING:
             row.pop("left_out", None)
-            if song in NEW_TO_THE_NETWORKS or song in HELD_NOISES:
+            if song in new_to_the_networks() or song in held_noises():
                 row["left_out"] = "held whole for the test of the noise"
-            elif song in NOT_SURELY_NOISE:
-                row["left_out"] = NOT_SURELY_NOISE[song]
-            elif song in MOTOR_SOUNDS:
+            elif song in SETTINGS["not_surely_noise"]:
+                row["left_out"] = SETTINGS["not_surely_noise"][song]
+            elif song in SETTINGS["motor_sounds"]:
                 row["left_out"] = "sounds of a motor"
             elif (
-                song in UNDER_THE_SINGING
+                song in SETTINGS["under_the_singing"]
                 or (song, stem) in named
                 or leaks.get((song, stem), -200.0) > LOUDEST_LEAK_DB
             ):
@@ -1221,7 +1186,7 @@ def allowed(songs: list[dict]) -> dict[str, dict]:
     return {
         song["song"]: song
         for song in songs
-        if song["song"] not in {*shut, *ONLY_TO_HEAR}
+        if song["song"] not in {*shut, *only_to_hear()}
     }
 
 
@@ -1294,6 +1259,7 @@ def main() -> None:
     )
     parser.add_argument("--jobs", type=int, default=3)
     args = parser.parse_args()
+    SETTINGS.check()
     run_idle()
     given = json.loads(SONGS.read_text(encoding="utf-8"))
     songs = allowed(given)
@@ -1315,13 +1281,13 @@ def main() -> None:
             args.calm,
             args.no_voice,
             songs,
-            {*shut_songs(given), *ONLY_TO_HEAR},
+            {*shut_songs(given), *only_to_hear()},
             listed["noises"],
             marks,
         )
         listed["marks"] = [*marks, *({**row, "new": True} for row in more)]
         strokes = strokes_of(
-            args.strokes, songs, {*shut_songs(given), *ONLY_TO_HEAR}, listed["noises"]
+            args.strokes, songs, {*shut_songs(given), *only_to_hear()}, listed["noises"]
         )
         listed["noises"] += [row for row in strokes if row["half"] == LEARNING]
         listed["held strokes"], listed["lips"] = (

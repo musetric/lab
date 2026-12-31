@@ -3331,6 +3331,10 @@ def path_near(
     return np.interp(at, middles, path), np.interp(at, middles, off)
 
 
+def times_a_line(loudest: torch.Tensor, power: torch.Tensor) -> torch.Tensor:
+    return torch.where(power > 0, loudest / power, math.inf)
+
+
 def lines_as_beside(
     noise: torch.Tensor,
     audio: torch.Tensor,
@@ -3466,7 +3470,7 @@ def brought_down(
         in_a_gap = alone * (
             1 - fade(deeper / lobe.clamp(min=noise_floor.TINY * 1e-6), *BARE_DEEPER)
         )
-        ours = sure[first:last] * (1 - fade(loudest / power, *BARE_OWN))
+        ours = sure[first:last] * (1 - fade(times_a_line(loudest, power), *BARE_OWN))
         if moves.any():
             stand = (
                 (loudest > 10 ** (BARE_STANDS_DB / 10) * around(whole))
@@ -3475,7 +3479,7 @@ def brought_down(
             )
             together = (
                 fade(stand, *BARE_TOGETHER)
-                * (1 - fade(loudest / power, BARE_LOUDER, 2 * BARE_LOUDER))
+                * (1 - fade(times_a_line(loudest, power), BARE_LOUDER, 2 * BARE_LOUDER))
                 * tensor(moves.astype(np.float32))
             )
             ours = torch.maximum(ours, together)

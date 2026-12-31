@@ -20,7 +20,11 @@ from musetric_toolkit.stem_sources.locations import STEM_PROJECT, catalog
 from musetric_toolkit.stem_sources.output import emit
 from musetric_toolkit.stem_sources.rounds import noise_bank
 
-SETTINGS = catalog("eyes", "pause_noise")
+SETTINGS = catalog(
+    "eyes",
+    "pause_noise",
+    "the songs whose band holds the singer and the songs that test the cleaner",
+)
 HERE = STEM_PROJECT / "tools" / "eyes"
 WAITS = "a look at the sheets"
 PURE, NO_VOICE = ("pure", "no-voice")
@@ -49,8 +53,6 @@ VOICE_IN_IT = {
     "whistle",
 }
 SONG_IN_IT = {*VOICE_IN_IT, "band", "click", "knock", "rustle", "other"}
-BAND_HOLDS_THE_SINGER = set(SETTINGS.get("band_holds_the_singer", []))
-CLEANER_TESTS = set(SETTINGS.get("cleaner_tests", []))
 SLOW, HIGH_PASS, ALIKE, SHARED_ENERGY = (4, 500.0, 0.7, 0.25)
 TONE_SIZES, TONE_HZ, AROUND = ((16384, 4096), (40.0, 9000.0), 31)
 CRITICAL_HZ, CRITICAL_SHARE, HEARD_DB, WINDOW_WIDTH = (100.0, 0.2, -6.0, 1.0)
@@ -61,6 +63,10 @@ PREDICTED, MOVES, WORTH_A_LEVEL = (6.0, 5.0, 4.0)
 LEAK_UNDER_NOISE_DB = 20.0
 LONGEST_TAIL_S, TAIL_FOR_SURE_S, SINKS_DB = (2.0, 0.3, 3.0)
 TAIL_FROM_HZ, LOUD_STEP_S, LOUD_BEFORE_DB = (150, 0.02, 10.0)
+
+
+def cleaner_tests() -> list[str]:
+    return SETTINGS["cleaner_tests"]
 
 
 def touching(piece: dict, places: list[tuple[float, float]]) -> bool:
@@ -374,7 +380,7 @@ def deep_enough(row: dict) -> bool:
 def half_of(
     song: str, singers: set[str], halves: dict[str, str], check: set[str]
 ) -> str:
-    if song in CLEANER_TESTS or singers & check:
+    if song in cleaner_tests() or singers & check:
         return "testing"
     known = {halves[singer] for singer in singers if singer in halves}
     return "testing" if "testing" in known else "learning"
@@ -600,6 +606,7 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
     )
     parser.add_argument("--jobs", type=int, default=2)
     args = parser.parse_args()
+    SETTINGS.check()
     sources = {
         (row["song"], row["track"]): row
         for row in json.loads(args.sources.read_text(encoding="utf-8"))
@@ -665,7 +672,7 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
         elif args.sieve == PURE and (not leaky) and (not a_source):
             reason = "a track with a leak, or not sure"
         elif (args.sieve == NO_VOICE or leaky) and (
-            place in another or place[0] in BAND_HOLDS_THE_SINGER
+            place in another or place[0] in SETTINGS["band_holds_the_singer"]
         ):
             reason = "another voice leaks into the track"
         elif (
@@ -686,7 +693,7 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
         }
         half[song] = (
             None
-            if args.sieve == NO_VOICE and song in CLEANER_TESTS
+            if args.sieve == NO_VOICE and song in cleaner_tests()
             else next(
                 (row["half"] for row in sources.values() if row["song"] == song), None
             )

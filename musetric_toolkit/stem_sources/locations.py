@@ -1,5 +1,7 @@
 import json
 import os
+from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 
 STEM_PROJECT = Path(os.environ.get("MUSETRIC_STEM_PROJECT", Path.cwd())).resolve()
@@ -46,8 +48,39 @@ def room_path(file: str) -> Path:
     return STEM_AUDIO / relative
 
 
-def catalog(group: str, name: str) -> dict:
-    source = STEM_PROJECT / "tools" / group / (name + ".settings.json")
-    if not source.is_file():
-        return {}
-    return json.loads(source.read_text(encoding="utf8"))
+PAGE = "musetric_toolkit/stem_sources/readme.md"
+
+
+def project_file(file: Path, holds: str) -> Path:
+    if not file.is_file():
+        raise SystemExit(
+            f"{file} is missing. It holds {holds}. Its form stands in {PAGE}. "
+            f"MUSETRIC_STEM_PROJECT names the project, now {STEM_PROJECT}"
+        )
+    return file
+
+
+@dataclass(frozen=True)
+class Catalog:
+    file: Path
+    holds: str
+
+    @cached_property
+    def entries(self) -> dict:
+        found = project_file(self.file, self.holds)
+        return json.loads(found.read_text(encoding="utf8"))
+
+    def check(self) -> None:
+        project_file(self.file, self.holds)
+
+    def __getitem__(self, name: str) -> object:
+        if name not in self.entries:
+            raise SystemExit(f"{self.file} lacks {name}. It holds {self.holds}")
+        return self.entries[name]
+
+    def numbered(self, name: str, first: int, last: int) -> tuple:
+        return tuple(self[f"{name}_{at}"] for at in range(first, last + 1))
+
+
+def catalog(group: str, name: str, holds: str) -> Catalog:
+    return Catalog(STEM_PROJECT / "tools" / group / f"{name}.settings.json", holds)

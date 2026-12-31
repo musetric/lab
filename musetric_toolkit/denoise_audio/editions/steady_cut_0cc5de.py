@@ -252,6 +252,7 @@ from musetric_toolkit.denoise_audio.steady_cut import (
     stands_in_tone,
     sung_at,
     surges_in_rests,
+    times_a_line,
     whines_at,
     wider,
     window_of,
@@ -2430,7 +2431,7 @@ def lines_as_beside(
         loudest = torch.stack(
             [whole.gather(1, (own + step).clamp(0, reach)) for step in (-1, 0, 1)]
         ).amax(0)
-        ours = sure[first:last] * (1 - fade(loudest / power, *BARE_OWN))
+        ours = sure[first:last] * (1 - fade(times_a_line(loudest, power), *BARE_OWN))
         if moves.any():
             stand = (
                 (loudest > 10 ** (BARE_STANDS_DB / 10) * around(whole))
@@ -2439,7 +2440,7 @@ def lines_as_beside(
             )
             together = (
                 fade(stand, *BARE_TOGETHER)
-                * (1 - fade(loudest / power, BARE_LOUDER, 2 * BARE_LOUDER))
+                * (1 - fade(times_a_line(loudest, power), BARE_LOUDER, 2 * BARE_LOUDER))
                 * tensor(moves.astype(np.float32))
             )
             ours = torch.maximum(ours, together)

@@ -1,7 +1,6 @@
 import numpy as np
 
 FULL_24, WINDOW, SOFT_EDGE_S = 2**23, 1024, 0.015
-BY_HAND = ("borders_s", "rests_s", "lines_alone_s", "named_hz")
 
 
 def in_range(wave: np.ndarray, rate: int, low: float, high: float) -> np.ndarray:

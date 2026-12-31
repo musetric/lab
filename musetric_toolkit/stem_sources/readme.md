@@ -21,10 +21,9 @@ export MUSETRIC_STEM_AUDIO="$PWD/recordings"
 - `MUSETRIC_STEM_AUDIO` is the base for relative audio paths. It defaults
   to the project's `audio/` directory. Some commands also store decoded
   files or measurements there. Choose a writable directory for those runs.
-- Project catalogs live in `tools/<group>/<module>.settings.json`. The
-  catalogs are JSON objects and their keys depend on the module. Copy the
-  matching settings along with a project. Missing entries may leave
-  project-specific selections empty. The training manifest belongs in
+- Lists that belong to one collection live in
+  `tools/<group>/<module>.settings.json`, see
+  [settings files](#settings-files). The training manifest belongs in
   `tools/train/songs.json` and author records in `tools/fetch/authors.json`.
 
 To configure executables and shared audio assets, set
@@ -35,6 +34,53 @@ To configure executables and shared audio assets, set
 Defaults use FFmpeg on the system path, FFprobe beside it and the project's
 `assets/` directory. Commands that require `--ffmpeg` or `--assets` take
 these paths as arguments.
+
+## Settings files
+
+Twelve modules read a list that only the project can give. Each file is a
+JSON object. A command that needs one stops when it is missing and says
+where it belongs. `--help` works without any. A song below is its id in
+the project, and a range such as `ours_1` to `ours_6` means one key for
+each number. `clean/bank` stands for `tools/clean/bank.settings.json`, and
+so do the others.
+
+| File | Keys |
+| --- | --- |
+| `clean/bank` | `dry_by_ear_1` to `_12` and `quiet_by_measure_13` to `_31`: a song each whose voice is clean, by ear or by measurement. 9 to 12 and 29 to 31 are kept for testing. `more_voices_32` to `_34`: a song each. `held_noises_39` to `_60`: a song each whose noise is never taught. `motor_sounds`, `steady_by_ear`, `reverb_kept`, `only_to_hear`, `new_to_the_networks`, `under_the_singing`: lists of songs. `not_surely_noise`: `{"song": "reason"}` |
+| `clean/check_cleaner` | `whispers`: a list of clips. `named_breaths_2` to `_7`: a song each |
+| `clean/check_noise_floor` | `_voice_noisy_over_16_khz__1`: a song |
+| `clean/guaranteed` | `ours_1` to `_6`, `more_of_ours_7`, `_8`, `_10`: a song each. `more_of_ours_9`: a file. `low_ends_11` to `_16`: song and file in turn |
+| `clean/train_cleaner` | `testing_bands`: a list of songs. `without_band_2`: a song |
+| `eyes/pause_clock` | `known_1`, `known_2`: a song each with regular strokes in the lead |
+| `eyes/pause_noise` | `band_holds_the_singer`, `cleaner_tests`: lists of songs |
+| `rounds/albumdb` | `record_url_1`: an address. `notes`: `{"song": ["line"]}` |
+| `rounds/ccmixter` | `songs`: a list of `{"item", "title", "parts": [{"name", "label", "role", "sources": [reference]}]}`. `file_notes`, `entry_notes`: pairs of a reference and a note. `balance`: `{"song": ["name", [reference]]}`. `mix_holds`, `tracks_held`, `page_notes`, `fields`: objects of notes. `skip_featured_artist`, `harmony_test`: a song. `harmony_take`: a part |
+| `rounds/steady_noises` | `halves_by_hand`: `{"person": "learning"}` or `"testing"`, the people whose side is not drawn. `without_a_singer`: the person to whom a rest without a singer belongs. `rounds/struck_noises` reads it too |
+| `rounds/tally` | `classes`: `{"class": [songs]}`. `heard_again`: `{"song": "folder"}`. `overlap_3` to `_23`: a song each |
+| `sources/planted` | `voices_1` to `_11`: a song each. In pairs they name a voice and the band planted into it, with the song `018` always fifth in the row. `noises`: a list of six noises of the bank |
+
+`fetch/gate` reads `tools/fetch/sites.json`, a list with one object for
+each provider. `site` is its name, `hosts` its hosts, `read` the date its
+terms were read or `null`, `terms` a list of their addresses, `pause` the
+seconds between two requests. `programs` and `training` say what the terms
+hold on each. `"forbidden"` in either shuts the site. Two keys may be left
+out: `closed`, a reason to stay away, and `paths`, the only paths to ask.
+
+`eyes/pause_kinds` learns from `tools/eyes/pause_names.json`, pieces of
+pauses that somebody named by eye:
+`{"by": "name", "pieces": [{"song", "track", "from", "to", "kind"}]}`.
+In a dataset the interval events whose `evidence_types` hold
+`blind_pause_review` are these names. Their `recording`, `track`,
+`start_s`, `end_s` and first label are the five fields.
+
+## Cleaning a recording
+
+The cuts of noise and headphone sound, their commands and their inputs
+are in [denoise_audio](../denoise_audio/readme.md). To cut a whole list:
+
+```sh
+musetric-denoise-list voices.jsonl cuts --root recordings
+```
 
 ## Local checks
 

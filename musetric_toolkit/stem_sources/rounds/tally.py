@@ -11,14 +11,18 @@ import numpy as np
 from musetric_toolkit.stem_sources.locations import catalog
 from musetric_toolkit.stem_sources.output import emit
 
-SETTINGS = catalog("rounds", "tally")
+SETTINGS = catalog(
+    "rounds",
+    "tally",
+    "the songs of each class, the rounds of songs heard again and the songs whose "
+    "voices are laid over each other",
+)
 RATE = 22050
 FRAME = 2205
 RANGE_DB = 24
 WORKERS = 6
 WIDEN_FRAMES = 7
 END = 10000
-CLASSES = SETTINGS.get("classes", {})
 VOICES = ("dry_lead", "double_harmony", "backing", "fx")
 ROUNDS = {
     "a": "round-2",
@@ -33,52 +37,51 @@ ROUNDS = {
     "1": "effects-check",
     "x": "effects-check",
 }
-HEARD_AGAIN = SETTINGS.get("heard_again", {})
-OVERLAP = {
-    SETTINGS.get("overlap_3", "unconfigured-overlap_3"): (
+OVERLAP = (
+    (
         "dry_lead",
         {"double_harmony": "harmony"},
     ),
-    SETTINGS.get("overlap_4", "unconfigured-overlap_4"): (
+    (
         "dry_lead",
         {"double_harmony": "harmony"},
     ),
-    SETTINGS.get("overlap_5", "unconfigured-overlap_5"): (
+    (
         "dry_lead",
         {"double_harmony": "harmony", "backing": "backing"},
     ),
-    SETTINGS.get("overlap_6", "unconfigured-overlap_6"): (
+    (
         "dry_lead",
         {"double_harmony": "harmony", "backing": "backing"},
     ),
-    SETTINGS.get("overlap_7", "unconfigured-overlap_7"): (
+    (
         "dry_lead",
         {"double_harmony": "harmony"},
     ),
-    SETTINGS.get("overlap_8", "unconfigured-overlap_8"): (
+    (
         "dry_lead",
         {"double_harmony": "harmony", "backing": "backing"},
     ),
-    SETTINGS.get("overlap_9", "unconfigured-overlap_9"): (
+    (
         "dry_lead",
         {"double_harmony": "harmony"},
     ),
-    SETTINGS.get("overlap_10", "unconfigured-overlap_10"): (
+    (
         "dry_lead",
         {"double_harmony": "harmony", "backing": "backing"},
     ),
-    SETTINGS.get("overlap_11", "unconfigured-overlap_11"): (
+    (
         "main-vox",
         {"double-vox": "harmony"},
     ),
-    SETTINGS.get("overlap_12", "unconfigured-overlap_12"): (
+    (
         "lead-vocals",
         {
             "lead-vocals-ending-double": "harmony",
             "backing-vox-1 backing-vox-2": "backing",
         },
     ),
-    SETTINGS.get("overlap_13", "unconfigured-overlap_13"): (
+    (
         "vox-lead",
         {
             "vox2-re-do": "harmony",
@@ -86,14 +89,14 @@ OVERLAP = {
             "vox-tax-harmony-hi": "unsure",
         },
     ),
-    SETTINGS.get("overlap_14", "unconfigured-overlap_14"): (
+    (
         "spinningmerkaba",
         {
             "kara-square@0-90 kara-square@135-END": "harmony",
             "kara-square@90-135": "backing",
         },
     ),
-    SETTINGS.get("overlap_15", "unconfigured-overlap_15"): (
+    (
         "vocals",
         {
             "sackjo-vox-hi": "drifts",
@@ -101,15 +104,15 @@ OVERLAP = {
             "sackjo-vox-lo": "drifts",
         },
     ),
-    SETTINGS.get("overlap_16", "unconfigured-overlap_16"): (
+    (
         "snowflake-pell snowflake-vocal-scat",
         {"sackjo22-vox": "drifts"},
     ),
-    SETTINGS.get("overlap_17", "unconfigured-overlap_17"): (
+    (
         "vocals",
         {"backing-choir-silke": "backing"},
     ),
-    SETTINGS.get("overlap_18", "unconfigured-overlap_18"): (
+    (
         "lead-vox",
         {
             "bvox2@0-40 bvox3@0-40": "harmony",
@@ -118,22 +121,22 @@ OVERLAP = {
             "kara-square": "backing",
         },
     ),
-    SETTINGS.get("overlap_19", "unconfigured-overlap_19"): (
+    (
         "vox-main spoken-words",
         {
             "vox-backings@0-105 vox-backings@120-END": "harmony",
             "vox-backings@105-120": "backing",
         },
     ),
-    SETTINGS.get("overlap_20", "unconfigured-overlap_20"): (
+    (
         "mr-yesterday",
         {"sille-uhh": "backing", "chor": "backing"},
     ),
-    SETTINGS.get("overlap_21", "unconfigured-overlap_21"): (
+    (
         "phil-vocal",
         {"andy-bvs": "harmony"},
     ),
-    SETTINGS.get("overlap_22", "unconfigured-overlap_22"): (
+    (
         "lead-vox",
         {
             "doubles-and-harm-vox": "harmony",
@@ -141,7 +144,7 @@ OVERLAP = {
             "backing-vocals-and-harms": "drifts",
         },
     ),
-    SETTINGS.get("overlap_23", "unconfigured-overlap_23"): (
+    (
         "ldc2",
         {
             "bg1": "drifts",
@@ -154,7 +157,7 @@ OVERLAP = {
             "bgd4": "backing",
         },
     ),
-}
+)
 
 
 class Songs:
@@ -167,7 +170,7 @@ class Songs:
     def stem(self, song: str, name: str) -> Path:
         return (
             self.data
-            / HEARD_AGAIN.get(song, ROUNDS[song[0]])
+            / SETTINGS["heard_again"].get(song, ROUNDS[song[0]])
             / "stems"
             / song
             / f"{name}.flac"
@@ -236,7 +239,7 @@ class Songs:
 
 def minutes(songs: Songs) -> None:
     totals = []
-    for title, group in CLASSES.items():
+    for title, group in SETTINGS["classes"].items():
         with ThreadPoolExecutor(WORKERS) as pool:
             rows = dict(zip(group, pool.map(songs.seconds, group), strict=False))
         for song, row in rows.items():
@@ -266,7 +269,8 @@ def one_by_one(songs: Songs, chosen: list[str]) -> None:
 
 def overlap(songs: Songs) -> None:
     rows = []
-    for song, (lead_specs, parts) in OVERLAP.items():
+    songs_of_it = SETTINGS.numbered("overlap", 3, 23)
+    for song, (lead_specs, parts) in zip(songs_of_it, OVERLAP, strict=True):
         lead = (
             np.convolve(songs.union(song, lead_specs), np.ones(WIDEN_FRAMES), "same")
             > 0
@@ -325,6 +329,7 @@ def main() -> None:
     )
     parser.add_argument("--ffmpeg", required=True)
     args = parser.parse_args()
+    SETTINGS.check()
     songs = Songs(args.data, args.ffmpeg)
     if args.table == "songs":
         one_by_one(songs, args.only)

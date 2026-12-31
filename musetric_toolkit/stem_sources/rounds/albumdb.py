@@ -17,7 +17,11 @@ from musetric_toolkit.stem_sources.locations import catalog, probe_for
 from musetric_toolkit.stem_sources.output import emit
 from musetric_toolkit.stem_sources.rounds import rebuild
 
-SETTINGS = catalog("rounds", "albumdb")
+SETTINGS = catalog(
+    "rounds",
+    "albumdb",
+    "the address of the AlbumDB record and the notes on its songs",
+)
 MASTERS = "masters_stereo.zip"
 MIXED_DRY = "stems_mixed_dry.zip"
 MIXED = "stems_mixed.zip"
@@ -759,7 +763,6 @@ def write_measured(args: argparse.Namespace) -> None:
     write_text(args.out, json.dumps(finite(results), indent=1) + "\n")
 
 
-RECORD_URL = SETTINGS.get("record_url_1", "unconfigured-record_url_1")
 LICENCE = "CC BY 4.0: AlbumDB v1.0 by Thomas McKenzie, Eloi Moliner and Alec Wright"
 WORDS = {
     "hi": "high",
@@ -785,7 +788,10 @@ NUMBER_WORDS = {
     12: "twelve",
     13: "thirteen",
 }
-NOTES = SETTINGS.get("notes", {})
+
+
+def record_url() -> str:
+    return SETTINGS["record_url_1"]
 
 
 def readable(name: str) -> str:
@@ -925,11 +931,11 @@ def page_item(clip: dict, measured: dict, song_report: dict) -> dict:
         "role": role,
         "artist": "Tom McKenzie",
         "title": f"“{song_title(clip['song'])}”",
-        "url": RECORD_URL,
+        "url": record_url(),
         "license": LICENCE,
         "window": "the whole song",
         "gains": gains,
-        "notes": [song_note(clip, song_report), *NOTES.get(clip["id"], [])],
+        "notes": [song_note(clip, song_report), *SETTINGS["notes"].get(clip["id"], [])],
         "parts": parts,
         "questions": page_questions(clip["id"]),
     }

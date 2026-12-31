@@ -17,19 +17,16 @@ from musetric_toolkit.stem_sources.locations import STEM_AUDIO, STEM_PROJECT, ca
 from musetric_toolkit.stem_sources.output import emit
 from musetric_toolkit.stem_training.never_noise import refuse_never
 
-SETTINGS = catalog("clean", "check_noise_floor")
+SETTINGS = catalog(
+    "clean",
+    "check_noise_floor",
+    "the song whose lead is noisy over 16 kHz",
+)
 ROOT = STEM_PROJECT
 if __name__ == "__main__":
     give_way()
 DATA = STEM_AUDIO
-VOICE, NOISY_OVER_16_KHZ = (
-    "voice",
-    (
-        SETTINGS.get(
-            "_voice_noisy_over_16_khz__1", "unconfigured-_voice_noisy_over_16_khz__1"
-        ),
-    ),
-)
+VOICE = "voice"
 PURE, CLEAN, LISTED = (
     DATA / "round-36" / "noises" / "pure.json",
     DATA / "round-36" / "noises" / "clean.json",
@@ -93,7 +90,7 @@ def clean_sounds(path: Path, songs: dict) -> dict[str, dict]:
     ]
     rows = [
         {"kind": VOICE, "song": name, "file": songs[name]["stems"]["dry_lead"]["file"]}
-        for name in NOISY_OVER_16_KHZ
+        for name in (SETTINGS["_voice_noisy_over_16_khz__1"],)
     ] + rows
     return {
         row["song"] if row["kind"] == VOICE else f"{row['song']} {row['kind']}": row
@@ -966,6 +963,7 @@ def main() -> None:
     )
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    SETTINGS.check()
     songs = {
         song["song"]: song
         for song in json.loads(

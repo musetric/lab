@@ -10,12 +10,12 @@ import numpy as np
 from scipy.signal import butter, sosfilt
 
 from musetric_toolkit.stem_sources.clean.bank import (
-    HELD_NOISES,
-    NEW_TO_THE_NETWORKS,
-    ONLY_TO_HEAR,
+    held_noises,
+    new_to_the_networks,
+    only_to_hear,
 )
 from musetric_toolkit.stem_sources.eyes import clean_floor, pauses
-from musetric_toolkit.stem_sources.eyes.pause_noise import CLEANER_TESTS
+from musetric_toolkit.stem_sources.eyes.pause_noise import cleaner_tests
 from musetric_toolkit.stem_sources.locations import STEM_PROJECT
 from musetric_toolkit.stem_sources.output import emit
 
@@ -47,7 +47,7 @@ def without(
 
 
 def kept_back() -> set[str]:
-    return {*HELD_NOISES, *NEW_TO_THE_NETWORKS, *ONLY_TO_HEAR}
+    return {*held_noises(), *new_to_the_networks(), *only_to_hear()}
 
 
 def measured(file: str, parts: list[list[float]]) -> tuple[float, float, float]:
@@ -185,7 +185,7 @@ def main() -> None:
     check = json.loads(CHECK.read_text(encoding="utf-8"))
     singers, held_songs = (
         {song["singer"] for song in check},
-        {song["song"] for song in check} | set(CLEANER_TESTS) | kept_back(),
+        {song["song"] for song in check} | set(cleaner_tests()) | kept_back(),
     )
     knocks = defaultdict(list)
     for line in args.map.read_text(encoding="utf-8").splitlines():

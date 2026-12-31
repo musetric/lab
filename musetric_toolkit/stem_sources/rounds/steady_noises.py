@@ -11,7 +11,7 @@ import numpy as np
 import soundfile as sf
 
 from musetric_toolkit.stem_sources.clean.beside import give_way
-from musetric_toolkit.stem_sources.locations import STEM_PROJECT
+from musetric_toolkit.stem_sources.locations import STEM_PROJECT, catalog
 from musetric_toolkit.stem_sources.output import emit
 from musetric_toolkit.stem_sources.rounds.outside_noise import described
 
@@ -19,7 +19,6 @@ HERE = STEM_PROJECT / "tools" / "rounds"
 LISTED, OURS = (HERE / "steady_noises.json", HERE / "noise_for_the_denoiser.json")
 SHORTEST_S, TOGETHER_S = (1.0, 1.0)
 HELD_BACK = 5
-BY_HAND = {"Nicholas A. Judy": "learning", "Alex Lozupone": "testing"}
 LINES_SHARE, CODER_FROM, SIDES_APART = (0.2, 1.8, 0.0001)
 BOUNDS = {
     "what": (
@@ -29,11 +28,16 @@ BOUNDS = {
     "person": 0.1,
     "noise": 0.02,
 }
-OPERA = "Dario D'Orazio"
+SETTINGS = catalog(
+    "rounds",
+    "steady_noises",
+    "the half of each person who was placed by hand and who stands for a rest "
+    "without a singer",
+)
 
 
 def half_of(person: str) -> str:
-    return BY_HAND.get(person) or (
+    return SETTINGS["halves_by_hand"].get(person) or (
         "testing"
         if int(hashlib.sha256(person.encode()).hexdigest(), 16) % HELD_BACK == 0
         else "learning"
@@ -175,7 +179,7 @@ def from_our_songs(listed: dict, out: dict) -> tuple[list[dict], list[dict]]:
         shared = {
             "file": rows[0]["file"],
             "sha256": rows[0]["sha256"],
-            "person": rows[0]["singer"] or OPERA,
+            "person": rows[0]["singer"] or SETTINGS["without_a_singer"],
         }
         if why:
             left.append({**shared, "all": True, "why": why})
@@ -231,6 +235,7 @@ def main() -> None:
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--out", type=Path, default=LISTED)
     args = parser.parse_args()
+    SETTINGS.check()
 
     def read(path):
         return json.loads(path.read_text(encoding="utf-8"))

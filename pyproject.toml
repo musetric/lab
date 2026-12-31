@@ -34,6 +34,7 @@ musetric-annotate = "musetric_toolkit.stem_review.listening.builder.main_cli:mai
 musetric-stem-listening = "musetric_toolkit.stem_review.listening.main_cli:main_cli"
 musetric-stem-review = "musetric_toolkit.stem_review.main_cli:main_cli"
 musetric-denoise = "musetric_toolkit.denoise_audio.main_cli:main_cli"
+musetric-denoise-list = "musetric_toolkit.denoise_audio.batch:main_cli"
 musetric-multitracks = "musetric_toolkit.multitracks.main_cli:main_cli"
 musetric-split-delay = "musetric_toolkit.split_delay.main_cli:main_cli"
 musetric-separate = "musetric_toolkit.separate_audio.main_cli:main_cli"
