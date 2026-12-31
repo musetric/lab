@@ -50,6 +50,25 @@ TABLES: dict[str, tuple[str, tuple[str, ...]]] = {
     "music": ("metadata/music.jsonl", ("id", "gain_db")),
     "rooms": ("metadata/rooms.jsonl", ("id", "sha256", "room_db", "under_db")),
 }
+OUTSIDE = {
+    "outside_noises": (
+        "metadata/outside_noises.jsonl",
+        (
+            *("id", "side", "sort", "kind", "sound", "recorder", "start_s", "end_s"),
+            *("page", "author", "license", "license_url", "archive", "file", "sha256"),
+        ),
+    ),
+    "outside_rooms": (
+        "metadata/outside_rooms.jsonl",
+        (
+            *("id", "side", "room", "set", "position", "reverb_s", "page", "author"),
+            *("license", "license_url", "archive", "inner_archive", "files"),
+            *("measurement", "variable", "capsules", "sample_rate", "remove_mean"),
+            *("start_sample", "end_sample", "peak", "fade_out_samples"),
+            *("echo_from_s", "echo_to_s", "samples_sha256"),
+        ),
+    ),
+}
 SOMEWHERE = {
     "files": ("is_alternate", "review_only", "incomplete"),
     "events": ("recipe_rules",),
@@ -77,7 +96,7 @@ PAGES = {NOT_READ: SHUT[1], "no_page_found": UNKNOWN[0], "read": OPEN[1]}
 
 
 def table(root: Path, name: str) -> list[dict]:
-    place, needed = TABLES[name]
+    place, needed = (TABLES | OUTSIDE)[name]
     path = root / place
     if not path.is_file():
         raise ValueError(f"The dataset has no table {place}")

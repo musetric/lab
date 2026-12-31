@@ -60,8 +60,8 @@ A run reads a list below only when its recipe or its options ask for it.
 
 | File | Needed for | Form or maker |
 | --- | --- | --- |
-| `recorded_rooms.json` | every reverb: songs that are changed, and `--effects` | `[{"half", "place", "file", "sha256", "channels", "rt_s", "author", "licence", "page"}]`, by `recorded_rooms.py` |
-| `recorded_noises.json` | single noises laid over a song | `[{"sort", "half", "kind", "file", "sha256", "place": [from, to], "author", "licence"}]`, by `recorded_noises.py` |
+| `recorded_rooms.json` | every reverb: songs that are changed, and `--effects` | `[{"half", "place", "file", "sha256", "channels", "rt_s", "author", "licence", "page"}]`, by `recorded_rooms.py`, or from the dataset by `musetric-multitracks outside` |
+| `recorded_noises.json` | single noises laid over a song | `[{"sort", "half", "kind", "file", "sha256", "place": [from, to], "author", "licence"}]`, by `recorded_noises.py`, or in the same way |
 | `noisy_voices.json` | `noise` without `--clean-words` | `{song: {role: [reason]}}`, by `noisy_voices.py` |
 | `guest_bands.json` D | `guests` | `{group: [{"name", "file", "sha256", "heard"}]}` |
 | `moved_copies.json`, `laid_solos.json` | `moved_band`, `laid` | by `moved_copies.py` |

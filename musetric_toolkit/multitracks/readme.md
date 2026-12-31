@@ -101,6 +101,26 @@ musetric-stem-training --data project/tools/train verify
   from a device that `render_checks` does not name for that cut.
 - `pin_songs` adds the seconds in which each voice sounds.
 
+The dataset also names noises and rooms that others have recorded, without
+their audio. A large run needs them when its recipe asks for reverb or for
+single noises. Download the files from the pages in
+`metadata/outside_noises.jsonl` and `metadata/outside_rooms.jsonl` into one
+folder, packed or unpacked, and add them to the project:
+
+```sh
+musetric-multitracks outside multitracks-dev project downloads
+```
+
+It looks for each file by its name, compares its `sha256`, and copies it to
+`audio/outside`. The rooms are prepared as the dataset tells, and each must
+match its `samples_sha256`. The lists are `recorded_noises.json` and
+`recorded_rooms.json`. What is not in the folder is left out of them and named
+in `outside_missing.json`. Run it again after another download.
+
+The noise lesson does not read these two lists. It takes its noises from
+`rounds/steady_noises.json`, where all the noises of the dataset teach.
+`check_loudness` needs noises that test, so add some of your own to `pieces`.
+
 To list what the noise lesson learns from and is tested with:
 
 ```sh

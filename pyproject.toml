@@ -26,6 +26,7 @@ dependencies = [
     "torchcrepe==0.0.24",
     "torchfcpe==0.0.4",
     "madmom",
+    "h5py==3.16.0",
 ]
 
 [project.scripts]
