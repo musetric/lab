@@ -28,16 +28,11 @@ function waySwitch(names, player) {
 
 function wholeRow(player) {
   const track = player.tracks[WHOLE];
-  const all = button('tg all', 'Switch all layers on (0)', () => player.clearSolo());
-  all.textContent = 'all layers';
   track.row.querySelector('.tnum').textContent = '0';
-  track.row.querySelector('.tbtns').replaceChildren(all);
+  track.row.querySelector('.tbtns').replaceChildren();
   track.onButton = null;
   track.soloButton = null;
-  return () => {
-    pressed(all, player.allOn);
-    track.row.classList.toggle('off', !player.allOn);
-  };
+  return () => track.row.classList.toggle('off', !player.allOn);
 }
 
 function showLayer(track, number) {

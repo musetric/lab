@@ -2,7 +2,7 @@
 
 .layered .trow .tg.solo { display: inline-block; }
 .layered .trow .tbtns .tg { min-width: 58px; }
-.layered .trow .tbtns .tg.all { min-width: 120px; }
+.layered .trow .tbtns { min-width: 130px; }
 .layered .trow:nth-child(5):not(:last-child) { border-top: 1px solid var(--line); }
 .layered .trow.off .tname { color: var(--muted); text-decoration: none; }
 .layered .trow.raised .tlevel { color: var(--accent); }
