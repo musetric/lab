@@ -1,0 +1,23 @@
+@import url("listen-before.css");
+
+.layered .trow .tg.solo { display: inline-block; }
+.layered .trow .tbtns .tg { min-width: 58px; }
+.layered .trow .tbtns .tg.all { min-width: 120px; }
+.layered .trow:nth-child(5):not(:last-child) { border-top: 1px solid var(--line); }
+.layered .trow.off .tname { color: var(--muted); text-decoration: none; }
+.layered .trow.raised .tlevel { color: var(--accent); }
+.layered .ways { display: flex; gap: 4px; padding: 3px 0 3px 26px; }
+.layered .ways .tg { min-height: 26px; padding: 0 10px; }
+.layered .keys .k-extra { display: inline; }
+.short .layered > .qs:has(> .qc:nth-child(9)) { grid-template-columns: repeat(2, minmax(130px, 190px)) minmax(200px, 1fr); }
+.layered > .qs:has(> .told) { grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 6fr); column-gap: 20px; }
+.layered > .qs:has(> .told) > :not(.told) { grid-column: 1; align-self: start; }
+.layered > .qs:has(> .told) .qmore { color: var(--fg); }
+.layered > .qs > .told { grid-area: 1 / 2 / 3 / 3; align-self: start; padding-left: 12px; border-left: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.35; }
+.layered > .qs:has(> .told) textarea:placeholder-shown { white-space: normal; }
+.told-about { font-weight: 600; }
+.told-words { white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 1400px) {
+  .short .layered > .qs:has(> .qc:nth-child(9)) { grid-template-columns: repeat(2, minmax(130px, 150px)) minmax(200px, 1fr); }
+  .layered > .qs > .told { font-size: 12px; }
+}

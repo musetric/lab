@@ -1,0 +1,22 @@
+body { overflow: auto; }
+#steps { display: flex; flex-direction: row; gap: 6px; width: auto; padding: 0; border: 0; background: none; overflow: visible; }
+#steps button { min-width: 34px; font-size: 16px; }
+#steps .current { outline: 2px solid var(--accent, #6cb6ff); }
+#steps .answered::after { content: ' ✓'; color: #7dff9a; }
+#songs { max-width: 780px; margin: 0 auto; padding: 22px 20px 60px; font-size: 18px; line-height: 1.5; }
+#songs p { margin: 0 0 14px; }
+#songs .where { color: #9aa5b1; font-size: 16px; }
+#songs .big { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0 10px; }
+#songs .big button { font-size: 22px; padding: 14px 26px; }
+#songs .line { position: relative; height: 16px; border-radius: 8px; background: #26303a; cursor: pointer; margin-bottom: 24px; }
+#songs .line .gone { position: absolute; inset: 0 auto 0 0; border-radius: 8px; background: #3f79b5; }
+#songs .line .dot { position: absolute; top: -4px; width: 4px; height: 24px; margin-left: -2px; background: #ffb347; }
+#songs .moments { display: grid; grid-template-columns: auto auto auto 1fr; gap: 8px 12px; align-items: center; margin-bottom: 26px; }
+#songs .moments button { font-size: 18px; padding: 6px 20px; }
+#songs button[aria-pressed='true'] { background: #2f6db0; color: #fff; }
+#songs .question { font-size: 20px; font-weight: 600; }
+#songs .seg { font-size: 18px; margin-bottom: 14px; }
+#songs .seg span { padding: 12px 18px; font-size: 17px; }
+#songs input[type='text'] { width: 100%; font-size: 17px; padding: 10px 12px; }
+#songs .next { margin-top: 20px; font-size: 18px; padding: 10px 22px; }
+#songs .source { margin-top: 34px; color: #7b8794; font-size: 13px; }

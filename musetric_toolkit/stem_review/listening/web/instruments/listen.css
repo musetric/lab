@@ -1,0 +1,10 @@
+@import url("listen-passages.css");
+
+.short .one-track.view.passage > .tracks { grid-template-columns: minmax(300px, max-content) minmax(0, 1fr); }
+.one-track.passage .over, .one-track.passage .trow, .one-track.passage .trow > .tanswers { grid-column: 1 / -1; }
+.one-track .trow > .tnum, .one-track .trow > .tbtns, .one-track .trow > .tpart { display: none; }
+.one-track.passage .trow:nth-child(n) .tmain { grid-area: 1 / 1 / 2 / 2; }
+.one-track.passage .trow:nth-child(n) .tnote { grid-area: 1 / 2 / 2 / 3; margin-top: 0; }
+@media (max-height: 600px) {
+  .short .nav-item { padding: 0 5px 1px; }
+}

@@ -1,0 +1,10 @@
+@import url("listen-songs.css");
+
+.passage .head > .hrole { flex: 1 0 auto; }
+.view.passage > .to-know { color: var(--fg); font-size: 14px; }
+.short .view.passage > .tracks { grid-template-columns: 14px max-content minmax(170px, max-content) minmax(250px, 1fr) minmax(0, 2.6fr); }
+.passage .over, .passage .trow, .passage .trow.noise { grid-column: 1 / -1; }
+.passage .trow.noise { padding-left: 0; }
+.passage .trow.noise .tnote { grid-column: 2; }
+.passage .trow.noise.wide .tnote { grid-area: 1 / 5 / 2 / 6; margin-top: 0; }
+.passage .raised .trow:not(.off) .tlevel { color: var(--accent); }

@@ -1,0 +1,10 @@
+.short .view.against-last-time { grid-template-rows: auto auto minmax(150px, 1fr) auto auto minmax(0, auto); }
+.against-last-time > .said-last-time { grid-row: 5; margin-top: 4px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.35; }
+.against-last-time > .tracks, .against-last-time > .qs { grid-row: 6; }
+.against-last-time > .head > .hrole { flex: 1 0 auto; }
+.against-last-time > .qs textarea:placeholder-shown { white-space: normal; }
+.said-last-time > .who { color: var(--muted); }
+.said-last-time > span + span { margin-left: 6px; }
+@media (max-height: 600px) {
+  .against-last-time > .said-last-time { padding: 3px 0; font-size: 12.5px; }
+}

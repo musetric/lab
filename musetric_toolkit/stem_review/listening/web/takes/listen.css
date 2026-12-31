@@ -1,0 +1,8 @@
+@import url("listen-take.css");
+@import url("said-last-time.css");
+
+.side > nav, .side > .state { order: 1; }
+.side > .state { border-top: 1px solid var(--line); }
+.about { border-top: 0; border-bottom: 1px solid var(--line); }
+.short nav > .nav-hint:not(.nav-sep + .nav-hint) { display: block; }
+.said-last-time > .who + span:not(:last-child)::after { content: "."; }
