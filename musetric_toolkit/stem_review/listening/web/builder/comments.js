@@ -150,15 +150,8 @@ export function attachComments(item, { view, player, tabs }, questions) {
     ]);
     if (!answers.readOnly) {
       const remove = button('×', 'Remove comment', () => {
-        const index = notes.indexOf(note);
-        notes.splice(index, 1);
-        const undo = button('Undo deletion', 'Undo deletion', () => {
-          notes.splice(Math.min(index, notes.length), 0, note);
-          undo.replaceWith(row);
-          save();
-        });
-        if (note.text.trim() || note.labels.length || note.markers.length) row.replaceWith(undo);
-        else row.remove();
+        notes.splice(notes.indexOf(note), 1);
+        row.remove();
         save();
       });
       remove.classList.add('remove-comment');
