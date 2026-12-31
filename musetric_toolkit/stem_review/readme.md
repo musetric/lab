@@ -8,7 +8,9 @@ before using any interval.
 For a selection from `noise_replays`, run
 `python -m musetric_toolkit.multitracks.main_cli trial DATASET TRIAL OUTPUT --require-exact`.
 For a selection from `raw_rebuild`, run
-`python -m musetric_toolkit.multitracks.main_cli raw DATASET TRACK ARCHIVE OUTPUT`.
+`python -m musetric_toolkit.multitracks.main_cli raw DATASET TRACK OUTPUT`.
+It reads the raw takes from the snapshot. For a snapshot without them put
+the author's ZIP before OUTPUT, and the takes come from there.
 Add `--apply-edits` for the edited stage. The receipt compares the input
 PCM and both resulting layers with the archive, and with `--require-exact`
 a difference stops the command. An estimated headphone signal can differ

@@ -26,13 +26,8 @@ def arguments(row: dict, archive: Path | None) -> list[str]:
     if source != RAW:
         return [key]
     spec = row[RAW]
-    if archive is None:
-        raise ValueError(
-            f"The track {row['id']} is cut from its raw takes. Give --archive "
-            f"{spec['archive_name']} from {spec['source_page']}"
-        )
     edits = ["--apply-edits"] if spec.get("layers_after_manual") else []
-    return [row["id"], str(archive), *edits]
+    return [row["id"], *([str(archive)] if archive else []), *edits]
 
 
 def main_cli(argv: list[str] | None = None) -> None:
@@ -42,7 +37,9 @@ def main_cli(argv: list[str] | None = None) -> None:
     parser.add_argument("dataset", type=Path)
     parser.add_argument("track", help="processing.id with a joint_assessment")
     parser.add_argument(
-        "--archive", type=Path, help="stems_raw.zip, for a lead cut from its raw takes"
+        "--archive",
+        type=Path,
+        help="stems_raw.zip, for a lead cut from raw takes that the dataset lacks",
     )
     parser.add_argument(
         "--require-exact",

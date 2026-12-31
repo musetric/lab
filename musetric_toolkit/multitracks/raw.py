@@ -15,7 +15,7 @@ from musetric_toolkit.denoise_audio.audio_io import (
     save_results,
 )
 from musetric_toolkit.denoise_audio.parameters import RATE
-from musetric_toolkit.multitracks import raw_edits, raw_rebuild
+from musetric_toolkit.multitracks import raw_edits, raw_rebuild, raw_takes
 from musetric_toolkit.multitracks.noise import audio_of, options, profiled, select
 from musetric_toolkit.multitracks.raw_rounding import Rounding
 
@@ -64,13 +64,34 @@ def _requested_rounding(args: argparse.Namespace, row: dict) -> Rounding | None:
     return Rounding.load(args.dataset, row)
 
 
+def _refusal(args: argparse.Namespace, spec: dict | None) -> str | None:
+    if not spec:
+        return "This track has no raw role recipe"
+    if args.archive is None and not raw_takes.in_dataset(spec):
+        return (
+            f"The dataset does not hold the takes of {args.track}. Give "
+            f"{spec['archive_name']} from {spec['source_page']}, here as ARCHIVE "
+            f"and to the processed command as --archive"
+        )
+    if args.apply_edits and (args.role_only or not spec.get("layers_after_manual")):
+        return "--apply-edits requires a filtered track with archived edits"
+    if args.monitor and (args.role_only or not spec["requires_monitor_subtraction"]):
+        return "This reconstruction does not take a monitor input"
+    return None
+
+
 def main_cli(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
-        description="Recover a separately recorded raw lead from a local archive."
+        description="Recover a lead from its separately recorded raw takes."
     )
     parser.add_argument("dataset", type=Path)
     parser.add_argument("track", help="processing.id with raw_rebuild")
-    parser.add_argument("archive", type=Path, help="The matching stems_raw.zip")
+    parser.add_argument(
+        "archive",
+        type=Path,
+        nargs="?",
+        help="The matching stems_raw.zip, for a dataset without the takes",
+    )
     parser.add_argument(
         "--monitor",
         type=Path,
@@ -100,19 +121,20 @@ def main_cli(argv: list[str] | None = None) -> None:
     args = options(parser, argv)
     row = select(args.dataset, "processing", args.track)
     spec = row.get("raw_rebuild")
-    if not spec:
-        parser.error("This track has no raw role recipe")
-    if args.apply_edits and (args.role_only or not spec.get("layers_after_manual")):
-        parser.error("--apply-edits requires a filtered track with archived edits")
-    if args.monitor and (args.role_only or not spec["requires_monitor_subtraction"]):
-        parser.error("This reconstruction does not take a monitor input")
+    if refusal := _refusal(args, spec):
+        parser.error(refusal)
     rounding = _requested_rounding(args, row)
-    pcm = raw_rebuild.rebuild(spec, args.archive)
+    takes = raw_takes.takes(spec, args.dataset, args.archive)
+    pcm = raw_rebuild.rebuild(spec, takes)
     layers = {"role": pcm.astype(float) / 2**31}
     report = dict(
         track=args.track,
-        archive_sha256=spec["archive_sha256"],
-        role_pcm_s32le_sha256=raw_rebuild.pcm_sha256(pcm),
+        **(
+            dict(takes=[item[raw_takes.LINK] for item in spec["inputs"]])
+            if args.archive is None
+            else dict(archive_sha256=spec["archive_sha256"])
+        ),
+        role_pcm_s32le_sha256=raw_takes.pcm_sha256(pcm),
         stage="raw_role",
     )
     if not args.role_only:

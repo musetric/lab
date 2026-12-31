@@ -207,7 +207,7 @@ def options(
         choices=["cpu", "cuda"],
         default=os.environ.get("MUSETRIC_DENOISE_DEVICE", "cpu"),
     )
-    args = parser.parse_args(argv)
+    args = parser.parse_intermixed_args(argv)
     logging.basicConfig(level=args.log_level.upper())
     if (
         args.output.resolve().is_relative_to(args.dataset.resolve())
