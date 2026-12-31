@@ -86,6 +86,16 @@ class RawEditTests(unittest.TestCase):
         np.testing.assert_array_equal(clean, voice)
         np.testing.assert_array_equal(noise + clean, self.audio)
 
+    def test_an_inexact_input_is_repaired_when_asked(self) -> None:
+        self.operation["action"] = "restore_input"
+        near, silence = self.audio.copy(), self.silence
+        near[500] += 1 / SCALE
+        clean, noise = repair(self.row, near, silence, near, exact=False)
+        np.testing.assert_array_equal(clean[100:900], near[100:900])
+        np.testing.assert_array_equal(clean + noise, near)
+        with self.assertRaisesRegex(ValueError, "pre-edit"):
+            repair(self.row, near, silence, near)
+
     def test_mismatched_input_or_output(self) -> None:
         self.expected(self.audio, self.silence)
         with self.assertRaisesRegex(ValueError, "pre-edit"):

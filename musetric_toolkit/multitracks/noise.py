@@ -54,6 +54,12 @@ def audio_of(root: Path, track: str) -> tuple[dict, np.ndarray]:
     return info, signal
 
 
+def profiled(settings: dict, record: str) -> dict:
+    if not settings.get("profile"):
+        raise ValueError(f"{record} names no denoise profile")
+    return settings
+
+
 def window(event: dict, audio: np.ndarray) -> np.ndarray:
     start, end = event["start_sample"], event["end_sample"]
     if (
@@ -113,7 +119,8 @@ def estimate(
         if method != "bleed":
             if plan["noise_target_sha256"] != info["sha256"]:
                 raise ValueError("Processing recipe targets different audio")
-            params = {k: v for k, v in plan["noise_settings"].items() if v is not None}
+            kept = {k: v for k, v in plan["noise_settings"].items() if v is not None}
+            params = profiled(kept, f"The processing row {info['id']}")
         if method != "steady":
             fit = plan.get("bleed_settings") or {}
             key = event["related_track"]
@@ -142,7 +149,8 @@ def estimate(
     if method == "floor":
         params = {"vocal": info["role"] != "instrumental"}
     if method == "fixed_lines":
-        params = {"fit_hz": event["fit_hz"]}
+        chosen = {"fit_hz": event["fit_hz"], "profile": event.get("profile")}
+        params = profiled(chosen, f"The event {event['id']}")
     donors, evidence["donor_sha256"] = donors_for(root, info, params)
     result = denoise(
         audio,
