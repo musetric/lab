@@ -6,6 +6,7 @@ import copy
 import itertools
 import json
 from collections import Counter
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -15,7 +16,7 @@ from torch.nn import functional
 from musetric_toolkit.stem_sources.clean.beside import give_way
 from musetric_toolkit.stem_sources.clean.stems_apart import loud_power
 from musetric_toolkit.stem_training.asked import TOLD, share_at
-from musetric_toolkit.stem_training.manifest import say
+from musetric_toolkit.stem_training.manifest import say, setting
 from musetric_toolkit.stem_training.noise_hand import (
     evened,
     over_the_noise,
@@ -113,7 +114,6 @@ SEAMS_HZ, BY_THE_SEAM_HZ, MOST_AT_A_SEAM_DB = (
 HARD = (LOUD_SINGING, NO_RESTS, MOVING, GATED, PRESSED)
 LEAST_OCTAVES, LEAST_PEOPLE, NEARER_WITH = (50, 3, 2 / 3)
 MIDDLE = [octave for octave, low in enumerate(EDGES_HZ[:-1]) if 1000 <= low < 4000]
-OPERA = ("Verdi", "Donizetti", "the orchestra recorded by")
 MOVES_DB, MOVES_S, MOVED_DB = (8.0, 1.7, 1.5)
 GATE_OPENS_DB, GATE_DEPTH_DB, GATE_HOLDS_S, GATE_RISES_S, GATE_FALLS_S = (
     -40.0,
@@ -585,12 +585,13 @@ def read_place(  # noqa: PLR0913
 
 
 def taken_by_the_cut(wave: torch.Tensor, kind: str) -> torch.Tensor:
-    from musetric_toolkit.denoise_audio.steady_cut import steady_cut  # noqa: PLC0415
+    from musetric_toolkit.denoise_audio.inference import denoise  # noqa: PLC0415
 
+    sings = kind not in (SOLO, BAND)
     return torch.from_numpy(
-        steady_cut(wave.T.cpu().numpy(), RATE, sings=kind not in (SOLO, BAND))[
-            0
-        ].T.astype(np.float32)
+        denoise(
+            wave.T.cpu().numpy(), RATE, parameters={"vocal": sings}
+        ).estimate.T.astype(np.float32)
     ).to(wave.device)
 
 
@@ -873,7 +874,7 @@ def by_recording(rows: list[dict], others: list[dict]) -> list[str]:
     )
 
     def opera(row):
-        return row["person"].startswith(OPERA)
+        return row["person"].startswith(of_the_opera())
 
     parts = [
         (
@@ -927,6 +928,29 @@ def all_blocks(found: list[dict | None]) -> np.ndarray:
     )
 
 
+@cache
+def of_the_opera() -> tuple[str, ...]:
+    return tuple(
+        setting(
+            "check_loudness",
+            "of the opera",
+            "how the names of those begin whom the table counts to the opera",
+        )
+    )
+
+
+@cache
+def long_held() -> tuple[str, ...]:
+    return (
+        *LONG_HELD,
+        *setting(
+            "check_loudness",
+            "long held",
+            "the places with long held notes beside those named after an instrument",
+        ),
+    )
+
+
 def deep_told(rows: list[dict], others: list[dict]) -> list[str]:
     lines = []
     for way in (AS_IT_IS, NO_RESTS):
@@ -936,7 +960,7 @@ def deep_told(rows: list[dict], others: list[dict]) -> list[str]:
                 for row in some
                 if row["way"] == way
                 and row.get("deep")
-                and any(name in row["sound"] for name in LONG_HELD)
+                and any(name in row["sound"] for name in long_held())
             ]
             for some in (rows, others)
         )
@@ -1605,7 +1629,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description=(
             "Hold a network that tells how loud the noise of a "
-            "recording is against the bars of docs/cleaner.md: "
+            "recording is against its bars: "
             "real noises it never met under singers and players "
             "it never met, with the truth known."
         )
@@ -1681,6 +1705,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     if args.out.exists():
         raise SystemExit(f"{args.out} exists")
+    long_held()
+    of_the_opera()
     device = torch.device(args.device)
     breaths = (
         [

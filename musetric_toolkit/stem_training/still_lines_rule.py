@@ -182,8 +182,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description=(
             "Asks of every voice track with a line whether "
-            "still_lines.py may take it: the rule is in "
-            "docs/first-training.md, one track at a time, and a "
+            "still_lines.py may take it: one track at a time, and a "
             "track that misses one part of it keeps its hum."
         )
     )

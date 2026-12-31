@@ -18,7 +18,7 @@ from musetric_toolkit.stem_training.examples import (
     read_pinned,
     seconds,
 )
-from musetric_toolkit.stem_training.manifest import CATALOG, DATA, say
+from musetric_toolkit.stem_training.manifest import CATALOG, DATA, say, setting
 from musetric_toolkit.stem_training.separate import (
     EXACT_LAST,
     keep_to,
@@ -194,12 +194,20 @@ def checked_songs(path: Path) -> list[dict]:
     listed = json.loads(path.read_text(encoding="utf-8"))
     if path != CHECK:
         return listed["songs"]
-    return listed + [
-        {**song, "place": place}
-        for song in listed
-        if song.get("check_placement")
-        for place in PLACES
-    ]
+    learned = setting("check", "learned", "the learned songs that are looked at too")
+    placed = setting("check", "placed", "the songs whose lead is moved to other places")
+    if strangers := set(placed) - {song["song"] for song in listed}:
+        raise SystemExit(f"placed, but not in {path.name}: {', '.join(strangers)}")
+    return (
+        listed
+        + [{"song": name} for name in learned]
+        + [
+            {**song, "place": place}
+            for song in listed
+            if song["song"] in placed
+            for place in PLACES
+        ]
+    )
 
 
 def belongs(song: dict, learned_from: Collection[str]) -> bool:

@@ -5,10 +5,8 @@ import json
 import statistics
 from pathlib import Path
 
-from musetric_toolkit.stem_training.manifest import say
+from musetric_toolkit.stem_training.manifest import say, setting
 from musetric_toolkit.stem_training.reverb import samples, steepest_fall
-
-TAIL_SEEN: dict[str, str] = {}
 
 
 def without_a_return(songs: list[dict]) -> list[dict]:
@@ -31,7 +29,7 @@ def sieved(
         fall = round(falls[name], 1)
         if song.get("dry"):
             stay.append(
-                {"song": name, "why": "dry by the reviewer's ear", "fall_db": fall}
+                {"song": name, "why": "dry by the owner's ear", "fall_db": fall}
             )
         elif falls[name] >= line and name not in seen:
             stay.append(
@@ -52,7 +50,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description=(
             "The leads that a trial may lay an effect over: those "
-            "the reviewer calls dry, and of those nobody has "
+            "the owner calls dry, and of those nobody has "
             "judged the ones that fall within 96 ms as steeply as "
             "the middle one of the dry, by the measure of round "
             "31, and that show no tail after a word. A sieve for "
@@ -78,7 +76,15 @@ def main(argv: list[str] | None = None) -> None:
         for song in songs
         if song.get("dry") or song in without_a_return(songs)
     }
-    stay, go, line = sieved(songs, falls, TAIL_SEEN)
+    stay, go, line = sieved(
+        songs,
+        falls,
+        setting(
+            "leads_for_effects",
+            "tail seen",
+            "the leads whose tail was seen though no fall told of it, with the reason",
+        ),
+    )
     args.out.write_text(
         "[\n" + ",\n".join(" " + json.dumps(row) for row in stay) + "\n]\n",
         encoding="utf-8",

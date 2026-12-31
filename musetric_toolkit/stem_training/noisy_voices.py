@@ -4,11 +4,16 @@ import argparse
 import json
 from collections import defaultdict
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from musetric_toolkit.stem_training.manifest import CATALOG, say
+from musetric_toolkit.stem_training.manifest import CATALOG, say, setting
+
+if TYPE_CHECKING:
+    from collections.abc import Collection
 
 HERE = CATALOG
 NOISY = HERE / "noisy_voices.json"
+OWNERS_WORD = "the owner's word"
 MARKS = HERE.parent / "rounds" / "noise_marks.json"
 NO_NOISE = ("headphones",)
 MEASURES = {
@@ -16,7 +21,6 @@ MEASURES = {
     "old": "found: a line or a floor",
 }
 BETWEEN = "found: a steady hiss between the words"
-TAKEN_BACK = {}
 
 
 def why_noisy(
@@ -24,6 +28,7 @@ def why_noisy(
     measured: list[dict],
     marks: list[dict],
     standing: set[tuple[str, str]] = frozenset(),
+    taken_back: Collection[tuple[str, str]] = (),
 ) -> dict[str, dict[str, list[str]]]:
     rows, said = (
         {(row["song"], row["track"]): row for row in measured},
@@ -41,7 +46,7 @@ def why_noisy(
             if mark["track"] in of
             else of if kinds and mark["track"] != "instrumental" else []
         ):
-            said[mark["song"], stem] += [f"his word: {kind}" for kind in kinds]
+            said[mark["song"], stem] += [f"{OWNERS_WORD}: {kind}" for kind in kinds]
     told = {}
     for name, stems in voices.items():
         told[name] = {}
@@ -58,10 +63,10 @@ def why_noisy(
                 and row["seen"]
                 and row["judged"]
                 and row["none"]
-            ) or (name, stem) in TAKEN_BACK:
+            ) or (name, stem) in taken_back:
                 found = []
             found += (
-                ["his word: steady"]
+                [f"{OWNERS_WORD}: steady"]
                 if row and row["word"] and (not said[name, stem])
                 else []
             )
@@ -72,8 +77,14 @@ def why_noisy(
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
-        description=f"Which voices of the list hold a noise of their "
-        f"own, by the reviewer's marks and by the measures of the noise audit. Where he heard the whole voice in headphones and named no noise, one measure alone does not outweigh him. Over the others alone a noise is laid and asked for. Writes {NOISY.name}; an empty list means that nobody and nothing names a noise."  # noqa: E501
+        description=(
+            "Which voices of the list hold a noise of their own, by the owner's "
+            "marks and by the measures of the noise audit. Where the owner heard "
+            "the whole voice in headphones and named no noise, one measure alone "
+            "does not outweigh that word. Over the others alone a noise is laid "
+            f"and asked for. Writes {NOISY.name}; an empty list means that nobody "
+            "and nothing names a noise."
+        )
     )
     parser.add_argument("list", type=Path)
     parser.add_argument(
@@ -104,7 +115,16 @@ def main(argv: list[str] | None = None) -> None:
         if args.between
         else set()
     )
-    told = why_noisy(songs, measured, marks, standing)
+    taken_back = {
+        (song, track)
+        for song, tracks in setting(
+            "noisy_voices",
+            "taken back",
+            "the voices whose measures a closer look found wrong, with the reason",
+        ).items()
+        for track in tracks
+    }
+    told = why_noisy(songs, measured, marks, standing, taken_back)
     NOISY.write_text(
         "{\n"
         + ",\n".join(

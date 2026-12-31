@@ -4,7 +4,7 @@ import json
 from functools import cache
 from typing import TYPE_CHECKING
 
-from musetric_toolkit.stem_training.manifest import CATALOG
+from musetric_toolkit.stem_training.manifest import CATALOG, setting
 from musetric_toolkit.stem_training.real_seconds import RATE, STEP, sounds_in
 
 if TYPE_CHECKING:
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     import torch
 
 PLACES, MOST_HELD = (CATALOG / "held_seconds.json", 0.25)
-OVER_THE_QUARTER: tuple[str, ...] = ()
+STAYS, GOES = ("stays", "goes")
 NOISE, CLEAN_SOUND, BOTH = USES = ("noise", "clean sound", "both")
 
 
@@ -69,11 +69,28 @@ def share_held(wave: torch.Tensor, held: list[list[float]]) -> float:
     return 1 - float(free.sum()) / float(sings.sum()) if sings.any() else 0.0
 
 
+def over_the_quarter() -> dict[str, str]:
+    return setting(
+        "held_seconds",
+        "over the quarter",
+        "the voices of which more than a quarter is held, each with what becomes of it",
+    )
+
+
 def too_much_held(wave: torch.Tensor, held: list[list[float]], voice: str = "") -> str:
-    share = share_held(wave, held) if held and voice not in OVER_THE_QUARTER else 0.0
+    share = share_held(wave, held) if held else 0.0
+    if share <= MOST_HELD:
+        return ""
+    told = over_the_quarter()
+    if told.get(voice) not in (STAYS, GOES):
+        raise SystemExit(
+            f"{share:.0%} of the singing of {voice} is held by {PLACES.name}, over the "
+            f'{MOST_HELD:.0%} that may be: say under "over the quarter" of '
+            f'held_seconds.settings.json whether it "{STAYS}" or "{GOES}"'
+        )
     return (
         f"{share:.0%} of its singing is held by {PLACES.name}, and at most {MOST_HELD:.0%} may be"  # noqa: E501
-        if share > MOST_HELD
+        if told[voice] == GOES
         else ""
     )
 

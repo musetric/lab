@@ -15,7 +15,7 @@ import soundfile as sf
 import torch
 
 from musetric_toolkit.stem_sources.clean.noise_laid import BAND, SOLO, VOICE, loud_power
-from musetric_toolkit.stem_training import opera_bands
+from musetric_toolkit.stem_training import noise_lesson, opera_bands
 from musetric_toolkit.stem_training.clean_sides import (
     SEAM_S,
     bands_from_tracks,
@@ -45,6 +45,7 @@ from musetric_toolkit.stem_training.noise_lesson import (
     Recordings,
     SteadyNoises,
     asked_while_it_sounds,
+    by_people,
     ends_at,
     laid_anew,
     longest_s,
@@ -848,7 +849,7 @@ class Lists(unittest.TestCase):
             )
             for wrong in (
                 row,
-                {**row, "accepted": "called clean by the reviewer by ear"},
+                {**row, "accepted": "called clean by the owner by ear"},
                 {**row, "heard": [answered("the file before the hum was taken out")]},
                 {**row, "made_from": ["a"], "heard": [answered("a")]},
             ):
@@ -922,7 +923,7 @@ class Lists(unittest.TestCase):
                 {
                     **row,
                     "song": "reader",
-                    "seen_under": "dark, and called clean by the reviewer by ear",
+                    "seen_under": "dark, and called clean by the owner by ear",
                 },
                 {**row, "song": "singer", "file": str(folder / "singer.wav")},
             ]
@@ -1165,9 +1166,16 @@ class Lists(unittest.TestCase):
                         cut_stems([voice], of_the_file, Path(held), {})[0][0]["out"],
                         [[4, 9], [13, 14.5], [12, 20]],
                     )
-                    with mock.patch(
-                        "musetric_toolkit.stem_training.held_seconds.share_held",
-                        return_value=0.26,
+                    with (
+                        mock.patch(
+                            "musetric_toolkit.stem_training.held_seconds.share_held",
+                            return_value=0.26,
+                        ),
+                        mock.patch(
+                            "musetric_toolkit.stem_training.held_seconds"
+                            ".over_the_quarter",
+                            return_value={"d.dry_lead": "goes"},
+                        ),
                     ):
                         self.assertIn(
                             "26% of its singing is held",
@@ -1287,6 +1295,36 @@ class Lists(unittest.TestCase):
             ],
             [True, False, False, False],
         )
+
+
+class Sides(unittest.TestCase):
+
+    def setUp(self):
+        self.rows = [
+            {"song": "one", "person": "a", "half": LEARNING},
+            {"song": "two", "person": "b", "half": TESTING},
+        ]
+
+    def test_each_half_gets_its_people(self):
+        self.assertEqual(by_people(self.rows, LEARNING), self.rows[:1])
+        self.assertEqual(by_people(self.rows, TESTING), self.rows[1:])
+
+    def test_nobody_stands_on_both_sides(self):
+        tested = {"noise": "three", "person": "a", "half": TESTING}
+        for rows, beside in (([*self.rows, tested], []), (self.rows, [tested])):
+            with self.assertRaisesRegex(SystemExit, "both sides: a$"):
+                by_people(rows, LEARNING, beside)
+
+    def test_a_row_without_a_person_is_refused(self):
+        with self.assertRaisesRegex(SystemExit, "who made four"):
+            by_people([*self.rows, {"song": "four", "half": LEARNING}], LEARNING)
+
+    def test_a_song_only_listened_to_is_in_neither_half(self):
+        told = {**noise_lesson.policy()}
+        told["listened to, never learned from or tested with"] = ["one"]
+        with mock.patch.object(noise_lesson, "policy", return_value=told):
+            self.assertEqual(by_people(self.rows, LEARNING), [])
+            self.assertEqual(by_people(self.rows, TESTING), self.rows[1:])
 
 
 class Bands(unittest.TestCase):
@@ -1785,6 +1823,44 @@ class Lesson(unittest.TestCase):
         self.assertGreater(
             sum((whole for slot, whole, _ in asked["as it is"] if slot > 1)), 0
         )
+
+    def test_a_run_goes_on_where_it_stopped(self):
+        with tempfile.TemporaryDirectory() as held:
+            ended = []
+            for name, stops in (("whole", (4,)), ("twice", (2, 4))):
+                folder = Path(held) / name
+                folder.mkdir()
+                for stop in stops:
+                    run = LoudnessRun(
+                        folder,
+                        LoudnessPlan(4, 2, 3, 0.001, 2, 5, 100, SMALL),
+                        CPU,
+                        0,
+                    )
+                    run.go(self.lesson(), 1e9, stop)
+                ended.append(run.model.state_dict())
+                steps = (folder / "examples.jsonl").read_text(encoding="utf-8")
+                self.assertEqual(
+                    [json.loads(line)["step"] for line in steps.splitlines()],
+                    [0, 1, 2, 3],
+                )
+                starts = (folder / "starts.jsonl").read_text(encoding="utf-8")
+                self.assertEqual(len(starts.splitlines()), len(stops))
+                self.assertIn("noises", json.loads(starts.splitlines()[0]))
+            whole, twice = ended
+            for name, value in whole.items():
+                self.assertTrue(torch.allclose(value, twice[name], atol=1e-5), name)
+
+    def test_a_run_deals_its_examples_before_the_first_step(self):
+        with tempfile.TemporaryDirectory() as held:
+            plan = LoudnessPlan(60, 2, 3, 0.001, 2, 5, 100, {**SMALL, "turned": True})
+            run = LoudnessRun(Path(held), plan, CPU, 0)
+            lesson = self.dealt()
+            lesson.cards = []
+            run.go(lesson, 1e9, 2)
+            self.assertEqual((len(lesson.cards), run.step), (60, 2))
+            starts = (Path(held) / "starts.jsonl").read_text(encoding="utf-8")
+            self.assertTrue(json.loads(starts)["heard most"])
 
     def test_a_noisy_recording_teaches_nothing_and_a_clean_one_does(self):
         for rows, taught in ((self.rows[:1], True), (self.rows[1:2], False)):

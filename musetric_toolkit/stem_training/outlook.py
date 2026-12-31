@@ -354,7 +354,7 @@ class Outlook:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description=(
-            "Make the tables of docs/outlook.md again: what the "
+            "Make the tables of the outlook: what the "
             "list of the training holds by style, language, "
             "manner, height and instrument, and what the rounds "
             "that are not judged yet would add. outlook.json says "

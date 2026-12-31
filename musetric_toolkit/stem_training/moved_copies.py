@@ -23,7 +23,14 @@ from musetric_toolkit.stem_sources.rounds.split_roles import rest_from, rest_tra
 from musetric_toolkit.stem_training.coverage_probe import densest, leveled
 from musetric_toolkit.stem_training.examples import as_stored, read_pinned
 from musetric_toolkit.stem_training.kinds import kinds
-from musetric_toolkit.stem_training.manifest import CATALOG, PROJECT, say
+from musetric_toolkit.stem_training.manifest import (
+    CATALOG,
+    WORKSPACE,
+    from_workspace,
+    of_the_rounds,
+    say,
+    setting,
+)
 from musetric_toolkit.stem_training.markers import wait_for_memory
 from musetric_toolkit.stem_training.separate import DATA, SONGS
 from musetric_toolkit.stem_training.song_unet import RATE
@@ -103,10 +110,6 @@ HELD_PIECE_S, HEARD_UNDER_DB, LEAST_HEARD_S = (14, -15, 10)
 NOT_A_LINE = re.compile(
     "drum|perc|tom|kick|snare|clap|chime|bass|sub|tanpura|instrumental", re.IGNORECASE
 )
-THEIR_ACCOUNTS = re.compile(
-    "admiralbob77|mindmapthat|siobhand|mr_yesterday|reiswerk|sackjo22|karasquare|zutsuri|stefan_?kartenberg|bit_by_beat|gaitz",
-    re.IGNORECASE,
-)
 TAKE = re.compile("[ _-]*(l|r|c|hi|lo|\\d+)$", re.IGNORECASE)
 LEAST_LINE, LEAST_WHOLE_LINE = (0.6, 0.4)
 PIECE_S, SEAM_S, QUIET_S = (30.0, 0.02, 0.05)
@@ -136,6 +139,15 @@ def wander(
 
 
 Lender = tuple[str, list[np.ndarray]]
+
+
+def accounts_of_others() -> re.Pattern:
+    names = setting(
+        "moved_copies",
+        "accounts of others",
+        "the accounts whose name in a file says that a guest played it",
+    )
+    return re.compile("|".join(map(re.escape, names)) or "(?!)", re.IGNORECASE)
 
 
 class Phrase:
@@ -633,7 +645,7 @@ def test_players() -> set[str]:
 
 def recipes(names: set[str]) -> dict[str, tuple[dict, dict, dict]]:
     found = {}
-    for path in sorted((DATA / "rounds").glob("round-*/recipe.json")):
+    for path in of_the_rounds("recipe.json"):
         recipe, roles = (
             json.loads(path.read_text(encoding="utf-8")),
             path.with_name("roles.json"),
@@ -674,7 +686,7 @@ def files_of_band(recipe: dict, clip: dict, track: dict) -> list[str]:
         if other["name"] != track["name"]
         for source in other["sources"]
     }
-    base = (PROJECT / recipe["data_folder"]).relative_to(DATA).as_posix()
+    base = (WORKSPACE / recipe["data_folder"]).relative_to(DATA).as_posix()
     own = [source["path"] for source in track["sources"]]
     taken_away = any(np.min(source.get("gain", 1.0)) < 0 for source in track["sources"])
     return [] if taken_away or sung & set(own) else [f"{base}/{path}" for path in own]
@@ -859,7 +871,7 @@ def band_made(job: dict) -> dict:  # noqa: C901, PLR0912, PLR0915
     steps, tools, base = (
         Steps(recipe),
         Tools(FFMPEG, FFPROBE),
-        PROJECT / recipe["data_folder"],
+        from_workspace(recipe["data_folder"]),
     )
     band = (
         as_stored(read_pinned(DATA, job["pinned"])[0]).numpy().astype(np.float32)
@@ -1242,7 +1254,7 @@ def main(argv: list[str] | None = None) -> None:  # noqa: C901, PLR0912
             row["song"]: {player for own in row["band"].values() for player in own}
             for row in kinds()["songs"]
         }
-        jobs = []
+        theirs, jobs = accounts_of_others(), []
         for song in sorted(bands, key=lambda song: (song not in args.first, song)):
             own = files_of_band(*bands[song])
             tracks = [
@@ -1262,7 +1274,7 @@ def main(argv: list[str] | None = None) -> None:  # noqa: C901, PLR0912
                 and row["sounds"] >= LEAST_SOUNDS_S
                 and (IN_VOICE_RANGE[0] <= row["hertz"] <= IN_VOICE_RANGE[1])
                 and (not NOT_A_LINE.search(Path(row["file"]).stem))
-                and (not THEIR_ACCOUNTS.search(row["file"]))
+                and (not theirs.search(row["file"]))
             ]
             chosen = {}
             for file in sorted(fit, key=lambda file: seed_of(song, file)):

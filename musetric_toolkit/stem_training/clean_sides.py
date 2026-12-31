@@ -753,7 +753,7 @@ def main(argv: list[str] | None = None) -> None:
         description=(
             "Make the list of clean recordings that a noise "
             "network learns from and is tested with: what the "
-            "reviewer called clean, and voices that went through "
+            "owner called clean, and voices that went through "
             "the cut and have the word clean. Each row tells its "
             "own noise by octaves, read from the recording as it "
             "was before the cut; whatever waits for a word is "
@@ -796,7 +796,7 @@ def main(argv: list[str] | None = None) -> None:
         "--answers",
         type=Path,
         default=WORDS,
-        help="where the reviewer answered on the noise of which sound",
+        help="where the owner answered on the noise of which sound",
     )
     parser.add_argument(
         "--by-measure",

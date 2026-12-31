@@ -10,9 +10,9 @@ import soundfile as sf
 
 from musetric_toolkit.denoise_audio.without_hum import without_hum
 from musetric_toolkit.stem_sources.clean.beside import give_way
-from musetric_toolkit.stem_training.manifest import DATA, say
+from musetric_toolkit.stem_training.manifest import ROUNDS, say
 
-RECIPE = DATA / "rounds" / "round-15" / "recipe.json"
+RECIPE = ROUNDS / "round-15" / "recipe.json"
 ORCHESTRA, PEAK = ("instrumental", 0.9)
 MAINS_HZ, HUM_HZ, LOOK_S = (50, (100, 2000), 4)
 BESIDE, LEAST_PIECES, CARRY_SHARE = ((8, 30), 4, 0.99)
