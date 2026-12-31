@@ -1,7 +1,15 @@
 import argparse
 import sys
 
-from musetric_toolkit.multitracks import leakage, noise, raw, render, stems, trial
+from musetric_toolkit.multitracks import (
+    leakage,
+    noise,
+    processed,
+    raw,
+    render,
+    stems,
+    trial,
+)
 
 
 def main_cli() -> None:
@@ -12,6 +20,7 @@ def main_cli() -> None:
         "leakage": leakage.main_cli,
         "trial": trial.main_cli,
         "raw": raw.main_cli,
+        "processed": processed.main_cli,
     }
     parser = argparse.ArgumentParser(description="Replay Musetric Multitracks.")
     parser.add_argument("command", choices=commands)
