@@ -5,7 +5,6 @@ import numpy as np
 from musetric_toolkit.denoise_audio.parameters import RATE, SCALE
 from musetric_toolkit.multitracks.early_layers import early_layer
 
-LATE = round(0.02 * RATE)
 SECONDS = 18
 REST_S, PHRASE_S, PHRASES = 2.5, 1.0, 3
 
@@ -35,14 +34,15 @@ def noises(length: int) -> np.ndarray:
     return np.convolve(random.normal(0, 0.05, length), np.ones(9) / 9, "same") * loud
 
 
-def late(sound: np.ndarray) -> np.ndarray:
-    return np.r_[np.zeros(LATE), sound[:-LATE]]
+def late(sound: np.ndarray, delay_s: float) -> np.ndarray:
+    delay = round(delay_s * RATE)
+    return np.r_[np.zeros(delay), sound[:-delay]]
 
 
 class TestEarlyLayers(unittest.TestCase):
     def test_notes_are_taken_only_inside_the_stretch(self) -> None:
         band, room = melody(), np.random.default_rng(2).normal(0, 1e-5, SECONDS * RATE)
-        leak = late(band) * 0.01
+        leak = late(band, 0.02) * 0.01
         voice, both = pcm(room + leak)[:, None], np.stack([band, band], 1)
         settings = dict(model="band_notes", stretches_s=[[4.0, 14.0]], late_ms=20.0)
         less, told = early_layer(voice, both, settings)
@@ -60,7 +60,7 @@ class TestEarlyLayers(unittest.TestCase):
         band, phrase = noises(len(at)), (at % (REST_S + PHRASE_S)) >= REST_S
         sung = 0.1 * phrase * np.sin(2 * np.pi * 300 * at)
         noise = pcm(np.random.default_rng(4).normal(0, 1e-5, len(at)))
-        leak = late(band) * 0.003
+        leak = late(band, 0.008) * 0.003
         voice, both = pcm(sung + noise + leak)[:, None], np.stack([band, band], 1)
         starts = [count * (REST_S + PHRASE_S) for count in range(PHRASES)]
         rests = [[start + 0.05, start + REST_S - 0.05] for start in starts]

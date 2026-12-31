@@ -5,7 +5,10 @@ from itertools import pairwise
 import numpy as np
 
 from musetric_toolkit.denoise_audio import tensors
-from musetric_toolkit.denoise_audio.headphone_band import three_layers
+from musetric_toolkit.denoise_audio.editions.headphone_band_027ce0 import (
+    band_in_the_voice,
+)
+from musetric_toolkit.denoise_audio.headphone_band import part_in_the_voice, traces
 from musetric_toolkit.denoise_audio.parameters import RATE, SCALE, interval, number
 from musetric_toolkit.stem_sources.clean.band_notes import led_by_the_band
 from musetric_toolkit.stem_sources.clean.loop_return import Loop, Still, loop_return
@@ -55,14 +58,26 @@ def band_notes(
 def voice_band(
     recording: np.ndarray, band: np.ndarray, params: dict, earlier: np.ndarray
 ) -> tuple[np.ndarray, dict]:
-    _, _, layer, told = three_layers(
-        integers(recording).T,
-        integers(recording - earlier).T,
-        band.T.astype(np.float32),
-        spans(params["rests_s"], len(recording) / RATE),
-        str(tensors.DEVICE),
+    rests, device = spans(params["rests_s"], len(recording) / RATE), str(tensors.DEVICE)
+    heard, kept, noise = (
+        sound.T.astype(np.float32)
+        for sound in (recording, recording - earlier, earlier)
     )
-    return layer.T, dict(parts=told)
+    leak, steps = band_in_the_voice(heard, band.T.astype(np.float32), rests, device)
+    whole = np.round(leak.astype(np.float64) * SCALE).astype(np.int64)
+    layer = np.empty_like(whole)
+    for side, bled in enumerate(leak):
+        within = bled
+        if noise[side].any():
+            within = part_in_the_voice(heard[side], kept[side], bled, device)
+        left = traces((kept[side] - within)[None], bled[None], rests, device)[0]
+        taken, inner = (
+            np.round(sound.astype(np.float64) * SCALE).astype(np.int64)
+            for sound in (within + left, within)
+        )
+        layer[side] = taken + whole[side] - inner
+    ways = [dict(way=step.way, pace_ms=step.pace) for step in steps]
+    return layer.T, dict(parts=ways)
 
 
 def loop_layer(recording: np.ndarray, params: dict) -> tuple[np.ndarray, dict]:
