@@ -67,10 +67,34 @@ def verify_input(signal: np.ndarray, checksum: str) -> None:
         raise ValueError("Wrong PCM for this trial")
 
 
+def earlier_estimate(
+    plan: dict, run: dict, key: str, signal: np.ndarray
+) -> tuple[np.ndarray, bool]:
+    from musetric_toolkit.denoise_audio.inference import denoise
+
+    (prior,) = (item for item in plan["noise_replays"] if item["trial_id"] == key)
+    if (
+        prior["input_relation"] != "direct"
+        or prior["source_sha256"] != run["source_sha256"]
+        or prior.get("correction_json")
+        or prior["filter_id"] != "steady"
+    ):
+        raise ValueError("Invalid earlier estimate")
+    parameters = {k: v for k, v in prior["settings"].items() if v is not None}
+    parameters["profile"] = prior["engine_profile"]
+    noise = denoise(signal, RATE, "steady", parameters=parameters).estimate
+    return noise, pcm_hash(noise) == prior["layers"]["taken"]["pcm_s32le_sha256"]
+
+
 def prepare(
     root: Path, record: dict, run: dict, info: dict, signal: np.ndarray
 ) -> tuple[np.ndarray, dict]:
     from musetric_toolkit.denoise_audio.prepare_spill import prepare_spill
+    from musetric_toolkit.multitracks.early_layers import (
+        KEYS,
+        WITHOUT_BAND,
+        early_layer,
+    )
 
     key = run.get("preparation_id")
     if not key:
@@ -80,11 +104,23 @@ def prepare(
     (fit,) = (row for row in record["headphone_models"] if row["id"] == key)
     if fit["remainder_pcm_s32le_sha256"] != run["analysis_pcm_s32le_sha256"]:
         raise ValueError("Headphone recipe targets a different layer")
-    meta, band = companion(root, info, fit["reference"], fit["reference_sha256"])
-    if meta["role"] != "instrumental" or len(band) != len(signal):
-        raise ValueError("Expected matching instrumental")
-    less, _, details = prepare_spill(signal, band, json.loads(fit["parameters_json"]))
-    return less, dict(recipe_id=key, reference_sha256=meta["sha256"], fit=details)
+    settings = json.loads(fit["parameters_json"])
+    report, band = dict(recipe_id=key), None
+    if settings["model"] not in WITHOUT_BAND:
+        meta, band = companion(root, info, fit["reference"], fit["reference_sha256"])
+        if meta["role"] != "instrumental" or len(band) != len(signal):
+            raise ValueError("Expected matching instrumental")
+        report["reference_sha256"] = meta["sha256"]
+    if settings["model"] not in KEYS:
+        less, _, details = prepare_spill(signal, band, settings)
+        return less, dict(report, fit=details)
+    earlier = None
+    if settings.get("earlier_trial_id"):
+        earlier, report["earlier_match"] = earlier_estimate(
+            record, run, settings["earlier_trial_id"], signal
+        )
+    less, details = early_layer(signal, band, settings, earlier)
+    return less, dict(report, fit=details)
 
 
 def analysis_input(
@@ -130,8 +166,6 @@ def compare(run: dict, sounds: dict) -> dict:
 def apply_edits(
     plan: dict, run: dict, signal: np.ndarray, noise: np.ndarray
 ) -> tuple[np.ndarray, dict]:
-    from musetric_toolkit.denoise_audio.inference import denoise
-
     details = {}
     if run.get("end_adjustment"):
         settings = run["end_adjustment"]
@@ -151,21 +185,8 @@ def apply_edits(
     earlier = None
     if "reference" in spec:
         key = spec["reference"]["trial_id"]
-        (prior,) = (item for item in plan["noise_replays"] if item["trial_id"] == key)
-        if (
-            prior["input_relation"] != "direct"
-            or prior["source_sha256"] != run["source_sha256"]
-            or prior.get("correction_json")
-            or prior["filter_id"] != "steady"
-        ):
-            raise ValueError("Invalid earlier estimate")
-        parameters = {k: v for k, v in prior["settings"].items() if v is not None}
-        parameters["profile"] = prior["engine_profile"]
-        earlier = denoise(signal, RATE, "steady", parameters=parameters).estimate
         details["reference_trial"] = key
-        details["reference_match"] = (
-            pcm_hash(earlier) == prior["layers"]["taken"]["pcm_s32le_sha256"]
-        )
+        earlier, details["reference_match"] = earlier_estimate(plan, run, key, signal)
     return manual_adjustment(signal, noise, spec, earlier), details
 
 
