@@ -14,6 +14,7 @@ BASE = {
     "layers.js": "base/layers.js",
     "listen.css": "base/listen.css",
     "listen.js": "base/listen.js",
+    "loop.js": "base/loop.js",
     "loudness.js": "base/loudness.js",
     "player.js": "base/player.js",
     "questions.js": "base/questions.js",
@@ -166,7 +167,23 @@ TAKES = INSTRUMENTS | {
 
 REVIEW = COMPARISON | {"spectrogram-plain.js": "review/spectrogram-plain.js"}
 
+BUILDER = REVIEW | {
+    "listen.js": "base/listen.js",
+    "listen-review.css": REVIEW["listen.css"],
+    "listen.css": "builder/listen.css",
+    "tabs-plain.js": BASE["tabs.js"],
+    "tabs.js": WORDS["tabs.js"],
+    "questions-plain.js": BASE["questions.js"],
+    "questions.js": "builder/questions.js",
+    "events.js": "builder/events.js",
+    "items-review.js": REVIEW["items.js"],
+    "items.js": "builder/items.js",
+    "player-review.js": REVIEW["player.js"],
+    "player.js": "builder/player.js",
+}
+
 PAGES = {
+    "builder": BUILDER,
     "base": BASE,
     "single": BASE
     | {

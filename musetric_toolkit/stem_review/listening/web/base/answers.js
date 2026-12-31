@@ -26,6 +26,8 @@ export class AnswerStore {
     if (!response.ok) throw new Error('GET ' + ROUTE + ' answered HTTP ' + response.status);
     const body = await response.json();
     this.revision = body.revision;
+    this.readOnly = body.read_only;
+    this.session = body.session;
     this.values = body.answers;
     this.file = body.file;
     this.status.title = 'Every answer is saved to ' + body.file;
@@ -83,7 +85,7 @@ export class AnswerStore {
   }
 
   body(revision) {
-    return JSON.stringify({ revision, answers: this.values });
+    return JSON.stringify({ revision, answers: this.values, session: this.session });
   }
 
   async save() {

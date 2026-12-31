@@ -1,0 +1,61 @@
+@import url("listen-review.css");
+
+.find, .rating, .event-actions, .occurrence { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.find { padding: 7px; border-bottom: 1px solid var(--line); }
+.find .btn { font-size: 11px; padding: 0 5px; }
+.find input { flex: 1; min-width: 40px; width: 60px; }
+.find input, select, input[type=number] {
+  padding: 5px 8px; min-height: 30px; font: inherit; font-size: 13px;
+  border: 1px solid var(--line); border-radius: 6px; color: var(--fg); background: var(--raised);
+}
+select:focus-visible { outline: 2px solid var(--accent); }
+select.answered, .event-actions .btn[aria-pressed=true] { color: var(--ok); border-color: var(--ok-line); }
+input:invalid { border-color: var(--err); }
+.nav-item .nid { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.view .ways { flex-wrap: wrap; }
+.view.mix .solo { display: inline-block; }
+.view.mix .k-extra { display: inline; }
+.view.mix .tg { min-width: 44px; }
+.view > .tracks, .view > .qs, .view.fitted > .panels { max-height: 44vh; overflow: auto; }
+.view:not(.fitted) { grid-template-columns: minmax(200px, 28%) minmax(0, 1fr); column-gap: 20px; }
+.view.fitted > .panels { grid-template-columns: minmax(200px, 28%) minmax(0, 1fr); }
+.view .trow.stem { grid-template-columns: 16px max-content minmax(0, 1fr); }
+.view .tlevel { white-space: nowrap; }
+.view .qs { padding: 6px 2px 8px; }
+.view .qt { margin-top: 3px; }
+.view .qc > select, .view .qc > input { flex: 1 1 180px; min-width: 0; max-width: 100%; }
+.view .qc > .grow { flex: 1 1 210px; }
+.view .qc { grid-column: 1; }
+.view .qc > .ticks { flex: 1 1 180px; }
+.view .qmore { line-height: 1.4; }
+.view .qt .at { font: 12px Consolas, monospace; }
+.events { width: 100%; }
+.event-mark { position: absolute; bottom: 0; height: 8px; min-width: 3px; background: var(--ok); border: 1px solid #19332d; }
+.event-actions select, .occurrence select { max-width: 180px; }
+.occurrence { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.occurrence input[type=number] { width: 115px; font: 12px Consolas, monospace; }
+.occurrence input[type=text] { flex: 1 1 150px; min-width: 130px; }
+.event-status { color: var(--part); }
+.view figure { margin: 10px 0; }
+.view figure img { width: 100%; max-height: 55vh; object-fit: contain; }
+.context { white-space: pre-wrap; line-height: 1.6; }
+.view.reading-view:not(.fitted) { grid-template: auto minmax(0,1fr) / 1fr 1fr; }
+.view.reading-view > .tracks, .view.reading-view > .qs { grid-row: 2; max-height: none; }
+.view.reading-view.fitted > .panels { flex: 1; max-height: none; grid-template-columns: 1fr 1fr; }
+@media (max-width: 1050px) {
+  .view .trow .tg { min-width: 40px; }
+  .view .trow.stem .tpart { grid-row: 2; grid-column: 2 / -1; }
+  .view > .head { flex-wrap: wrap; gap: 6px; }
+  .view > .head > .htitle { min-width: 0; }
+}
+@media (max-width: 700px) {
+  .view:not(.fitted), .view.fitted > .panels { display: flex; flex-direction: column; }
+  .view .tabpanel:not(.shown) { display: none; }
+  .view > .tracks, .view > .qs, .view.fitted > .panels { flex: none; overflow: visible; max-height: none; }
+  .view .qs { display: flex; flex-direction: column; align-items: stretch; }
+  .view .specwrap { min-height: 220px; }
+  .find { padding: 2px 7px; }
+}
+.event-source { color: var(--muted); font-size: 12px; }
+.view .trow.stem .tpart { flex-wrap: wrap; gap: 2px 6px; }
+.view .trow.stem .tlevel { font-size: 11px; }

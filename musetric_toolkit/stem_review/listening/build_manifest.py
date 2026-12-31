@@ -333,20 +333,7 @@ def build_item(
     }
 
 
-def build(tools: Tools, data_dir: Path, meta_path: Path) -> None:
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    check_options(meta, meta_path)
-    check_ids(meta, meta_path)
-    items = {}
-    with ThreadPoolExecutor(WORKERS) as pool:
-        for item in meta["items"]:
-            items[item["id"]] = build_item(tools, pool, item, data_dir, meta_path)
-            built = items[item["id"]]
-            report(
-                f"{item['id']}: {len(built['tracks'])} tracks, "
-                f"{max(track['duration'] for track in built['tracks']):.3f} "
-                f"s, spectrogram {built['spectrogram']['bytes']} bytes",
-            )
+def write_manifest(data_dir: Path, items: dict) -> Path:
     data = {
         "format": MANIFEST_FORMAT,
         "generated": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -365,6 +352,24 @@ def build(tools: Tools, data_dir: Path, meta_path: Path) -> None:
     write_atomically(
         manifest, (json.dumps(data, separators=(",", ":")) + "\n").encode("utf-8")
     )
+    return manifest
+
+
+def build(tools: Tools, data_dir: Path, meta_path: Path) -> None:
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    check_options(meta, meta_path)
+    check_ids(meta, meta_path)
+    items = {}
+    with ThreadPoolExecutor(WORKERS) as pool:
+        for item in meta["items"]:
+            items[item["id"]] = build_item(tools, pool, item, data_dir, meta_path)
+            built = items[item["id"]]
+            report(
+                f"{item['id']}: {len(built['tracks'])} tracks, "
+                f"{max(track['duration'] for track in built['tracks']):.3f} "
+                f"s, spectrogram {built['spectrogram']['bytes']} bytes",
+            )
+    manifest = write_manifest(data_dir, items)
     tracks = sum(len(item["tracks"]) for item in items.values())
     spectrograms = sum(item["spectrogram"]["bytes"] for item in items.values())
     report(

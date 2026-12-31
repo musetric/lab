@@ -64,6 +64,7 @@ function head(item, player, progress, lines, more) {
     el('div', { class: 'head' }, [
       el('div', { class: item.type === 'set' ? 'badge' : 'badge clip', text: item.id }),
       player.playButton,
+      player.loop?.button,
       player.timeLabel,
       labelOf(item),
       el('div', { class: 'htitle', title: plain(title), text: plain(title) }),
@@ -155,7 +156,7 @@ function trackRow(item, track, index, player, round, questions) {
   return track.row;
 }
 
-function questionTabs(item, first, player, questions) {
+export function questionTabs(item, first, player, questions) {
   let n = first;
   return byTab(item.questions).map(([name, asked]) => {
     const before = questions.list.length;
