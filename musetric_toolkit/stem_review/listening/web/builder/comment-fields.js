@@ -4,9 +4,9 @@ import { clockTo } from './time-plain.js';
 
 export function button(text, title, action) {
   const node = el('button', { class: 'btn', type: 'button', text, title, 'aria-label': title });
-  node.addEventListener('click', () => {
+  node.addEventListener('click', (event) => {
     node.blur();
-    action();
+    action(event);
   });
   return node;
 }
@@ -50,25 +50,19 @@ export function labelEditor(note, readOnly, save) {
   return box;
 }
 
-export function marker(item, entry, restore, change) {
+export function marker(item, entry, restore, remove) {
   const { time, mix } = entry;
   const box = el('div', { class: 'comment-marker' });
   function part(key, text, title) {
     const chip = button(text, 'Restore ' + title + (time && mix ? ' with paired time and mix' : ''), restore);
     chip.classList.add('marker-' + key);
     box.append(chip);
-    if (change) box.append(button('×', 'Remove ' + key + ' · ' + text, () => change(key)));
+    if (remove) box.append(button('×', 'Remove ' + key + ' · ' + text, () => remove(key)));
   }
   if (time) part('time', stamp(item, time), stamp(item, time));
   if (mix) {
     const layers = layerNames(item, mix);
     part('mix', layers, layers + ' · +' + mix.loudness_db + ' dB');
-  }
-  if (change && !(time && mix)) {
-    const title = time ? 'Attach current mix to this time' : 'Attach current time to this mix';
-    const join = button('+', title, () => change(time ? 'mix' : 'time'));
-    join.classList.add('marker-join');
-    box.append(join);
   }
   return box;
 }
