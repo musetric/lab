@@ -12,7 +12,7 @@ def default_models_path() -> str:
             or os.environ.get("APPDATA")
             or os.path.expanduser("~")
         )
-        return os.path.join(base, "musetric", "models")
+        return os.path.join(base, "musetric-lab", "models")
     if sys.platform == "darwin":
         base = os.path.expanduser("~/Library/Caches")
         return os.path.join(base, "musetric", "models")
