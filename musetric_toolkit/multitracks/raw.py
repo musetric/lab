@@ -16,7 +16,7 @@ from musetric_toolkit.denoise_audio.audio_io import (
 )
 from musetric_toolkit.denoise_audio.parameters import RATE
 from musetric_toolkit.multitracks import raw_edits, raw_rebuild
-from musetric_toolkit.multitracks.noise import audio_of, options, select
+from musetric_toolkit.multitracks.noise import audio_of, options, profiled, select
 from musetric_toolkit.multitracks.raw_rounding import Rounding
 
 
@@ -120,7 +120,8 @@ def main_cli(argv: list[str] | None = None) -> None:
         audio, preparation = monitor_input(args.dataset, spec, pcm, args.monitor)
         if spec["requires_monitor_subtraction"]:
             layers["headphones"] = layers["role"] - audio
-        result = denoise(audio, RATE, "steady", parameters=spec["filter_settings"])
+        chosen = profiled(spec["filter_settings"], f"The raw recipe of {args.track}")
+        result = denoise(audio, RATE, "steady", parameters=chosen)
         layers.update(taken=result.estimate, cleaned=result.remainder)
         if rounding is not None:
             layers["cleaned"], layers["taken"] = rounding.apply(
