@@ -96,7 +96,7 @@ def written(path: Path, wave: np.ndarray) -> dict:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description=(
-            "Passages for the reviewer's ear: a voice as it is, "
+            "Passages for the owner's ear: a voice as it is, "
             "without its hum or noise, what a tool took, and the "
             "instrumental, all at the level of the song, so that "
             "the voice is to the bit the sum of the other two."

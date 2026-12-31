@@ -25,6 +25,7 @@ from musetric_toolkit.stem_training.synthetic_catalog import use_catalog
 setUpModule = use_catalog
 
 BAND, SECONDS = (STEMS.index("instrumental"), 12)
+OVER_THE_QUARTER = "musetric_toolkit.stem_training.held_seconds.over_the_quarter"
 PARTS = {
     "one": ("dry_lead", "backing", "instrumental"),
     "two": ("dry_lead", "instrumental"),
@@ -198,12 +199,18 @@ class ListTests(CleanTests):
                 held("one.backing", 1 + 0.3 * SECONDS),
             ],
         ):
-            lists, told = self.run_tool()
+            with mock.patch(OVER_THE_QUARTER, return_value={}):
+                self.refused("of one.backing is held", "over the quarter")
+            with mock.patch(OVER_THE_QUARTER, return_value={"one.backing": "goes"}):
+                lists, told = self.run_tool()
+            with mock.patch(OVER_THE_QUARTER, return_value={"one.backing": "stays"}):
+                stays, _ = self.run_tool("again")
         self.assertEqual(
             [lists["songs"][0]["skipped"], "skipped" in lists["songs"][1]],
             [[[1.0, 1 + 0.2 * SECONDS]], False],
         )
         self.assertNotIn("backing", lists["songs"][0]["stems"])
+        self.assertIn("backing", stays["songs"][0]["stems"])
         self.assertIn("without one backing: 30% of its singing is held", told)
 
     def test_places_that_are_out_leave_the_whole_song(self) -> None:

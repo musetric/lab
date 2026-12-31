@@ -306,7 +306,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description=(
             "Draw the recordings the next network never learns "
-            "from, out of what the reviewer called clean. Of a "
+            "from, out of what the owner called clean. Of a "
             "kind with six songs one in six of its new ones is "
             "kept and at least one, never two of one singer, by "
             "the SHA-256 of the name; a song with a kind of which "

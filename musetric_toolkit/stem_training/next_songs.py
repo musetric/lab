@@ -8,13 +8,12 @@ import numpy as np
 import torch
 
 from musetric_toolkit.stem_training.examples import read_file, seconds
-from musetric_toolkit.stem_training.manifest import CATALOG, say
+from musetric_toolkit.stem_training.manifest import CATALOG, of_the_rounds, say
 from musetric_toolkit.stem_training.pin_songs import DATA, SONGS, sounding_seconds
 from musetric_toolkit.stem_training.rests import parted
 
 CHANGES = CATALOG / "next_songs.json"
 BAND = "instrumental"
-HEARD = sorted((DATA / "rounds").glob("round-*/heard.json"))
 
 
 def marked_wet(song: dict) -> dict:
@@ -162,7 +161,7 @@ def main(argv: list[str] | None = None) -> None:
         description=(
             "The list of songs for the next network from zero: "
             "songs.json with the changes and the new songs of "
-            "next_songs.json, each with the reviewer's words for "
+            "next_songs.json, each with the owner's words for "
             "it. songs.json itself stays as it is until the list "
             "is closed."
         )
@@ -185,7 +184,7 @@ def main(argv: list[str] | None = None) -> None:
         "--judged-only",
         action="store_true",
         help=(
-            "a lead that the reviewer has not judged in "
+            "a lead that the owner has not judged in "
             "headphones is no longer called dry, by the answers "
             "in rounds/round-*/heard.json"
         ),
@@ -215,7 +214,10 @@ def main(argv: list[str] | None = None) -> None:
     }
     if args.judged_only:
         judged = judged_leads(
-            [json.loads(path.read_text(encoding="utf-8")) for path in HEARD]
+            [
+                json.loads(path.read_text(encoding="utf-8"))
+                for path in of_the_rounds("heard.json")
+            ]
         )
         before = sum("dry" in song for song in songs.values())
         songs = {

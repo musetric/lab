@@ -146,6 +146,9 @@ NOT_WITH_ONLY_AT = (
 FOUND = 0.5
 
 
+NEVER, IN_SHORT_RUNS, SHORT_STEPS = ("never", "in short runs", 10_000)
+
+
 @dataclass(frozen=True)
 class Plan:
     steps: int
@@ -213,6 +216,14 @@ class Plan:
     clean_words: dict[str, str] = field(default_factory=dict)
     guest_list: dict[str, str] = field(default_factory=dict)
     noise_bank: dict[str, str] = field(default_factory=dict)
+    held_authors: str = NEVER
+
+
+def plan_from(told: dict) -> Plan:
+    plan = Plan(**{"held_authors": IN_SHORT_RUNS, **told})
+    if plan.held_authors not in (NEVER, IN_SHORT_RUNS):
+        raise SystemExit(f"no such rule for held authors: {plan.held_authors}")
+    return plan
 
 
 def pinned_list(path: Path | None) -> dict[str, str]:
@@ -482,6 +493,11 @@ def planned(args: argparse.Namespace) -> Plan:  # noqa: C901, PLR0912, PLR0915
         pinned_list(args.guest_list),
         pinned_list(args.noise_bank),
     )
+    if plan.recipe.get("pairs") and "pairs_without" not in plan.recipe:
+        raise SystemExit(
+            "--recipe: pairs need pairs_without beside them, the songs that stay "
+            "out of every pair, [] for none"
+        )
     if plan.only_at:
         refuse_only_at(plan)
     if (plan.placed or plan.narrow_band) and (not plan.plain):
@@ -653,7 +669,7 @@ def planned(args: argparse.Namespace) -> Plan:  # noqa: C901, PLR0912, PLR0915
 def read_plan(args: argparse.Namespace) -> Plan:
     path = args.run / "plan.json"
     if path.exists():
-        return Plan(**json.loads(path.read_text(encoding="utf-8")))
+        return plan_from(json.loads(path.read_text(encoding="utf-8")))
     plan = planned(args)
     args.run.mkdir(parents=True, exist_ok=True)
     path.write_text(
@@ -667,7 +683,11 @@ class People:
     def __init__(self, plan: Plan) -> None:
         self.entries = studied(authors.load(AUTHORS))
         self.originals = indexed(authors.load(SONGS))
-        self.shut = authors.SHUT
+        self.shut = (
+            ("forbids",)
+            if plan.held_authors == IN_SHORT_RUNS and plan.steps <= SHORT_STEPS
+            else authors.SHUT
+        )
 
     def against(self, names: list[str]) -> list[str]:
         if unknown := [
@@ -717,6 +737,8 @@ def refuse_kept_back(*learned) -> None:
 
 def songs_of(plan: Plan) -> list[dict]:
     people = People(plan)
+    if "held" not in people.shut:
+        say("this plan is of the rule that let short runs learn from held authors")
     listed = (
         indexed(authors.load(Path(plan.listed))) if plan.listed else people.originals
     )
@@ -2035,9 +2057,7 @@ def examples_of(plan: Plan, device: torch.device) -> tuple[Examples, list[str]]:
             "alone: name them with --noise-bank"
         )
     recorded = pure_noises(noise_rows(plan), DATA, DECODED) if recipe.noise else None
-    rooms = (
-        recorded_rooms("learning") if (CATALOG / "recorded_rooms.json").exists() else []
-    )
+    rooms = recorded_rooms("learning")
     refuse_recorded(plan, rooms)
     if plan.listed:
         tuned, moved, passages, left = only_of(songs, tuned, moved, passages)

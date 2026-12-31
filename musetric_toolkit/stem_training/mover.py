@@ -422,7 +422,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--places",
         type=Path,
-        help="places that move whole by the reviewer's word: song, track, from, to",
+        help="places that move whole by the owner's word: song, track, from, to",
     )
     parser.add_argument(
         "--out", type=Path, required=True, help="folder for the parts and for rows.json"

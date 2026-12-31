@@ -5,10 +5,9 @@ import json
 import re
 from pathlib import Path
 
-from musetric_toolkit.stem_training.manifest import CATALOG, DATA, PROJECT
+from musetric_toolkit.stem_training.manifest import CATALOG, DATA, ROUNDS
 
-ROUNDS = PROJECT / "rounds"
-WORDS, ACCEPTED = (CATALOG / "reviews.json", CATALOG / "accepted_cuts.json")
+WORDS, ACCEPTED = (CATALOG / "owners_words.json", CATALOG / "accepted_cuts.json")
 LOOKED_AT = Path("first-training") / "cleaner" / "songs-1" / "looked-at.jsonl"
 GOOD, LOOKERS = ("good", ("coordinator", "critic"))
 ABOUT_NOISE = re.compile("\\b(noise|hum|hiss)\\b", re.IGNORECASE)
@@ -25,8 +24,8 @@ WITHOUT_NOISE = {
 }
 NAMED = ("page", "question", "answer")
 ONLY_TESTS, WAITS = ("only tests", "waits for the ear")
-NOT_HEARD = "not heard by the reviewer"
-SYNTHESISED = "synthesised, by approved for synthesis"
+NOT_HEARD = "not heard by the owner"
+SYNTHESISED = "synthesised, by the owner's rule of 2026-12-30"
 
 
 def read(path: Path) -> dict:
@@ -77,7 +76,7 @@ def fault_of_a_synthesiser(word: dict, data: Path) -> str:
     return (
         ""
         if said and sha_of_text(said) == word.get("beside_sha256")
-        else f"{where}: the reviewer's rule on synthesisers does not stand there"
+        else f"{where}: the owner's rule on synthesisers does not stand there"
     )
 
 
@@ -122,7 +121,7 @@ def fault_of_one(word: dict, rounds: Path, data: Path) -> str:  # noqa: PLR0911
         return f"{where}: answered {ticked}"
     if beside and sha_of_text(beside) != word.get("beside_sha256"):
         return (
-            f"{where}: the reviewer wrote something beside it that "
+            f"{where}: the owner wrote something beside it that "
             f"nobody has read for this list"
         )
     return ""
@@ -149,15 +148,15 @@ def word_of(row: dict, accepted: Path = ACCEPTED) -> str:
             (
                 SYNTHESISED
                 if word["answer"] == SYNTHESISED
-                else f"the reviewer, {word['page']}, {word['question']}: {word['answer']}"  # noqa: E501
+                else f"the owner, {word['page']}, {word['question']}: {word['answer']}"
             )
             for word in row["heard"]
         )
     version = version_of(row.get("cut_by", ""), accepted)
     if version and NOT_HEARD in version:
-        return f"cut by version {version['commit']}, looked at by the {' and the '.join(LOOKERS)}, not heard by the reviewer"  # noqa: E501
+        return f"cut by version {version['commit']}, looked at by the {' and the '.join(LOOKERS)}, not heard by the owner"  # noqa: E501
     return (
-        f"cut by a version the reviewer accepted ({version['page']}, {version['answered']}), looked at by the {' and the '.join(LOOKERS)}"  # noqa: E501
+        f"cut by a version the owner accepted ({version['page']}, {version['answered']}), looked at by the {' and the '.join(LOOKERS)}"  # noqa: E501
         if version
         else ""
     )
@@ -187,7 +186,7 @@ def fault_of_version(commit: str, accepted: Path, data: Path) -> str:
         and sha_of_text(beside) != version.get("beside_sha256", {}).get(piece)
     ]
     return (
-        f"{version['page']}: the reviewer wrote something beside "
+        f"{version['page']}: the owner wrote something beside "
         f"{', '.join(unread)} that nobody has read"
         if unread
         else ""
@@ -237,7 +236,7 @@ def fault_of(  # noqa: PLR0913
                 return fault
             continue
         if sound not in words:
-            return f"the reviewer has not heard it as it is now ({sound[:12]})"
+            return f"the owner has not heard it as it is now ({sound[:12]})"
         if fault := fault_of_one(words[sound], rounds or ROUNDS, data or DATA):
             return fault
         if teaches and words[sound].get("for") == ONLY_TESTS:

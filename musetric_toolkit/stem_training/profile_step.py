@@ -291,7 +291,7 @@ def main(argv: list[str] | None = None) -> None:  # noqa: PLR0915
         "--memory", type=float, default=11.0, help="GiB of the graphics card at most"
     )
     args = parser.parse_args(argv)
-    plan = train.Plan(**json.loads(args.plan.read_text(encoding="utf-8")))
+    plan = train.plan_from(json.loads(args.plan.read_text(encoding="utf-8")))
     plan = replace(
         plan,
         shape={**plan.shape, **json.loads(args.shape)},

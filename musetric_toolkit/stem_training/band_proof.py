@@ -314,7 +314,7 @@ def main(argv: list[str] | None = None) -> None:
         description=(
             "Ask a band without rests, song by song and octave by "
             "octave, whether what a noise network tells of it can "
-            "be believed: the five questions of docs/cleaner.md. "
+            "be believed. "
             "The fifth, what was taken, is written out for the "
             "eye and the ear, and no pass by itself; the beat is "
             "told as the time after which its strokes are most "

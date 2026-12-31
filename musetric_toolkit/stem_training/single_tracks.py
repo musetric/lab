@@ -15,9 +15,9 @@ from musetric_toolkit.stem_sources.locations import FFPROBE
 from musetric_toolkit.stem_sources.rounds.rebuild import Recipe as Steps
 from musetric_toolkit.stem_sources.rounds.rebuild import Tools, decode, placed_source
 from musetric_toolkit.stem_training.examples import read_pinned
-from musetric_toolkit.stem_training.manifest import DATA, PROJECT, say
+from musetric_toolkit.stem_training.manifest import DATA, from_workspace, say
 from musetric_toolkit.stem_training.moved_copies import (
-    THEIR_ACCOUNTS,
+    accounts_of_others,
     recipes,
     test_players,
 )
@@ -80,7 +80,7 @@ def made(job: dict) -> dict:
     steps, tools, base = (
         Steps(recipe),
         Tools(FFMPEG, FFPROBE),
-        PROJECT / recipe["data_folder"],
+        from_workspace(recipe["data_folder"]),
     )
     band = read_pinned(DATA, job["pinned"])[0].T
     whole, groups = (np.zeros_like(band), {})
@@ -185,7 +185,7 @@ def main(argv: list[str] | None = None) -> None:
         for name, song in songs.items()
         if not asked & {player.lower() for player in song["heard"]["band"]}
     }
-    paths: dict[str, list[str]] = {}
+    theirs, paths = accounts_of_others(), {}
     for row in json.loads(args.sorted.read_text(encoding="utf-8")):
         instrument = row["kind"] in KINDS or (
             row["kind"] in ("unnamed", "?")
@@ -196,7 +196,7 @@ def main(argv: list[str] | None = None) -> None:
             row["song"] in songs
             and instrument
             and (not MICROPHONES.search(Path(row["path"]).stem))
-            and (not THEIR_ACCOUNTS.search(row["path"]))
+            and (not theirs.search(row["path"]))
         ):
             paths.setdefault(row["song"], []).append(row["path"])
     known = recipes(set(paths))

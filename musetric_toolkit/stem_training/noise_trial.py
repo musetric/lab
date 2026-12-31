@@ -681,7 +681,7 @@ def main(argv: list[str] | None = None) -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda")
     examples, _ = train.examples_of(
-        train.Plan(**json.loads(args.plan.read_text(encoding="utf-8"))), device
+        train.plan_from(json.loads(args.plan.read_text(encoding="utf-8"))), device
     )
     model = load_model(args.weights, device)
     trunk = Trunk(model)

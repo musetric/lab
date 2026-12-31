@@ -4,11 +4,13 @@ from __future__ import annotations
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import soundfile as sf
 import torch
 
+from musetric_toolkit.stem_training import check_loudness
 from musetric_toolkit.stem_training.check_loudness import (
     ALONE,
     AS_IT_IS,
@@ -59,7 +61,17 @@ from musetric_toolkit.stem_training.noise_lesson import BAND, RATE, SOLO, TESTIN
 from musetric_toolkit.stem_training.own_noise import OCTAVES, Own, cells_of
 from musetric_toolkit.stem_training.synthetic_catalog import use_catalog
 
-setUpModule = use_catalog
+
+def setUpModule() -> None:
+    use_catalog()
+    for name, told in (
+        ("long_held", check_loudness.LONG_HELD),
+        ("of_the_opera", ("Verdi",)),
+    ):
+        unittest.enterModuleContext(
+            mock.patch.object(check_loudness, name, lambda told=told: told)
+        )
+
 
 SMALL = {
     "width": 8,

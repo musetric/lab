@@ -51,7 +51,12 @@ from musetric_toolkit.stem_training.hearings import (
     shuffled,
 )
 from musetric_toolkit.stem_training.held_seconds import still_there
-from musetric_toolkit.stem_training.manifest import CATALOG, DATA
+from musetric_toolkit.stem_training.manifest import (
+    CATALOG,
+    DATA,
+    from_workspace,
+    told_by,
+)
 from musetric_toolkit.stem_training.never_clean import never_clean
 from musetric_toolkit.stem_training.never_noise import refuse_never
 from musetric_toolkit.stem_training.noises import MOMENT, met
@@ -76,13 +81,15 @@ from musetric_toolkit.stem_training.two_loudnesses import octave_of
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-WORKSPACE = DATA
 LEARNING, TESTING = ("learning", "testing")
 
 
 @cache
 def policy() -> dict:
-    return json.loads((CATALOG / "noise_sides.json").read_text(encoding="utf-8"))
+    return told_by(
+        CATALOG / "noise_sides.json",
+        "it says which recordings of the noise lesson are left out and which stand low",
+    )
 
 
 HEADPHONES_NOT_KNOWN, HEADPHONES_BY_SECONDS = (
@@ -171,10 +178,12 @@ def quickly_at_rate(wave: np.ndarray, rate: int) -> np.ndarray:
 
 def path_of(row: dict) -> Path:
     path = Path(row["file"])
+    if path.is_absolute():
+        return path
     return (
-        path
-        if path.is_absolute()
-        else (WORKSPACE if row["file"].startswith("assets/") else DATA) / path
+        from_workspace(row["file"])
+        if row["file"].startswith("assets/")
+        else DATA / path
     )
 
 

@@ -116,8 +116,8 @@ class SongRoformer(SongNetwork):
             for count in cells
         )
 
-    def spare_memory(self) -> None:
-        for block in self.grid:
+    def spare_memory(self, levels: int = 1) -> None:
+        for block in self.grid if levels else ():
             block.forward = partial(checkpoint, block.forward, use_reentrant=False)
 
     def network(
