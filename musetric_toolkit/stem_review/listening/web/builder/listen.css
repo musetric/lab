@@ -13,9 +13,16 @@ input:invalid { border-color: var(--err); }
 .view.mix .solo { display: inline-block; }
 .view.mix .k-extra { display: inline; }
 .view.mix .tg { min-width: 44px; }
-.view > .tracks, .view > .qs, .view.fitted > .panels { max-height: 44vh; overflow: auto; }
+.view > .tracks, .view > .qs { max-height: 44vh; overflow: auto; }
 .view:not(.fitted) { grid-template-columns: minmax(200px, 28%) minmax(0, 1fr); column-gap: 20px; }
-.view.fitted > .panels { grid-template-columns: minmax(200px, 28%) minmax(0, 1fr); }
+.view.fitted > .panels {
+  flex: 0 0 clamp(192px, 44vh, 240px);
+  grid-template-columns: minmax(200px, 28%) minmax(0, 1fr);
+}
+.view .tabpanel > .qs {
+  display: flex; flex-direction: column; align-items: stretch; height: 100%; margin-top: 0;
+}
+.view .qs > .qt, .view .qs > .qc { flex: none; }
 .view .trow.stem { grid-template-columns: 16px max-content minmax(0, 1fr); }
 .view .tlevel { white-space: nowrap; }
 .view .qs { padding: 6px 2px 8px; }
@@ -47,7 +54,10 @@ input:invalid { border-color: var(--err); }
 }
 @media (max-width: 700px) {
   .view:not(.fitted), .view.fitted > .panels { display: flex; flex-direction: column; }
-  .view > .tracks, .view > .qs, .view.fitted > .panels { flex: none; overflow: visible; max-height: none; }
+  .view > .tracks, .view > .qs { flex: none; overflow: visible; max-height: none; }
+  .view.fitted > .panels { flex-basis: 344px; }
+  .view.fitted .tabpanel { flex: 1 1 0; }
+  .view.fitted .tabpanel:nth-child(2) { order: -1; flex: 0 0 112px; }
   .view .qs { display: flex; flex-direction: column; align-items: stretch; }
   .view .specwrap { min-height: 220px; }
 }
@@ -58,12 +68,16 @@ input:invalid { border-color: var(--err); }
 .view .tabpanel:not(.shown) { display: none; }
 .comment-count { color: var(--accent); font-size: 12px; font-variant-numeric: tabular-nums; }
 .comment-count:empty, .comment-chips:empty { display: none; }
-.tabpanel > .comments { padding: 5px 2px; }
-.qs > .comments { grid-column: 1 / -1; min-width: 0; }
+.comments { display: flex; flex-direction: column; min-height: 0; }
+.tabpanel > .comments { height: 100%; padding: 5px 2px; }
+.comments > .add-comment { flex: none; align-self: flex-start; }
+.qs > .comments { min-height: 72px; }
 .comments .btn, .qs .add-comment { font-size: 12px; font-weight: 400; min-height: 26px; padding: 2px 7px; }
 .add-comment, .comments .add-marker { color: var(--accent); background: var(--sel); }
 .qs .add-comment { float: right; margin-left: 6px; }
-.comment-list { min-width: 0; }
+.comment-list {
+  min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable;
+}
 .comment-row, .comment-labels, .comment-labels .btn, .comment-chips, .comment-marker {
   display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0;
 }
