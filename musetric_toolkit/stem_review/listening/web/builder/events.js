@@ -21,15 +21,7 @@ export function eventsField(field, item, saved, connect) {
   const select = (label) => el('select', { 'aria-label': label }, field.options.map((name) => el('option', { text: name, value: name })));
   const kind = select(field.text + ' / new event');
   let player;
-  let removed;
   const none = button('No events', () => save(value.value !== '[]'));
-  const undo = button('Undo removal', () => {
-    events.splice(removed.index, 0, removed.entry);
-    undo.hidden = true;
-    save();
-    draw();
-  });
-  undo.hidden = true;
 
   function highlight() {
     marks.replaceChildren(...events.map((entry) => {
@@ -40,7 +32,6 @@ export function eventsField(field, item, saved, connect) {
     }));
     none.hidden = events.length > 0;
     none.setAttribute('aria-pressed', String(value.value === '[]'));
-    none.textContent = value.value === '[]' ? 'No events · undo' : 'No events';
   }
 
   function save(empty = false) {
@@ -96,11 +87,9 @@ export function eventsField(field, item, saved, connect) {
         }, 'Set the loop to this event')],
       note,
       button('Remove', () => {
-        removed = { entry, index };
         events.splice(index, 1);
         save();
         draw();
-        undo.hidden = false;
       })
     ]);
   }
@@ -133,7 +122,7 @@ export function eventsField(field, item, saved, connect) {
     value,
     el('div', { class: 'event-actions' }, [
       kind, button('Add point', () => add(), 'Mark the playhead'), button('Add loop range', () => add(player.loop.range)),
-      none, undo, message
+      none, message
     ]),
     list
   ]);
