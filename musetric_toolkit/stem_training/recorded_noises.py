@@ -1,23 +1,30 @@
 # ruff: noqa: PLR2004
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
+from collections import Counter
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
 import soundfile as sf
 
 from musetric_toolkit.stem_training.examples import FULL, read_file
-from musetric_toolkit.stem_training.manifest import CATALOG, DATA
+from musetric_toolkit.stem_training.manifest import (
+    CATALOG,
+    WORKSPACE,
+    from_workspace,
+    say,
+    told_by,
+    write_rows,
+)
 from musetric_toolkit.stem_training.noises import end_to_end
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     import torch
 
-WORKSPACE = DATA
 LISTED = CATALOG / "recorded_noises.json"
 RATE = 44100
 STEADY_LEAST_S, STEADY_MOST_S = (3.0, 30.0)
@@ -61,7 +68,7 @@ def taken(rows: list[dict]) -> list[dict]:
 
 
 def path_of(row: dict) -> Path:
-    return WORKSPACE / row["file"]
+    return from_workspace(row["file"])
 
 
 def at_rate(wave: np.ndarray, rate: int) -> np.ndarray:
@@ -99,7 +106,7 @@ def read_noise(row: dict) -> np.ndarray:
 def recorded_noises(half: str) -> list[dict]:
     return [
         row
-        for row in json.loads(LISTED.read_text(encoding="utf-8"))
+        for row in told_by(LISTED, "recorded_noises.py pins the noises of the lessons")
         if row["half"] == half
     ]
 
@@ -136,3 +143,37 @@ def pure_noises(
         ],
         "single": single,
     }
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Pin the recorded noises that may be laid over a song: those in which "
+            "nothing sounds like a person or a voice, of the steady ones the longest "
+            f"even place of {STEADY_LEAST_S:.0f} to {STEADY_MOST_S:.0f} s, of the "
+            "single sounds the whole file. Of the half for testing nothing is ever "
+            "learned."
+        )
+    )
+    parser.add_argument("noises", type=Path, help="the measured candidates")
+    args = parser.parse_args(argv)
+    rows = taken(json.loads(args.noises.read_text(encoding="utf-8")))
+    for row in rows:
+        path = Path(row["file"])
+        path = path if path.is_absolute() else WORKSPACE / "assets" / path
+        row["file"] = path.relative_to(WORKSPACE).as_posix()
+        row["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    write_rows(LISTED, rows)
+    for half in ("learning", "testing"):
+        mine = [row for row in rows if row["half"] == half]
+        steady = [row["place"] for row in mine if row["sort"] == "steady"]
+        say(
+            half,
+            dict(Counter(f"{row['sort']}: {row['kind']}" for row in mine)),
+            round(sum(end - start for start, end in steady)),
+            "s of steady noise",
+        )
+
+
+if __name__ == "__main__":
+    main()

@@ -61,7 +61,10 @@ class NoisyVoicesTests(unittest.TestCase):
                 measured,
                 [{"song": "a", "track": "vocals as published", "kinds": ["hiss"]}],
             )["a"],
-            {"dry_lead": ["his word: hiss"], "backing": ["his word: hiss"]},
+            {
+                "dry_lead": ["the owner's word: hiss"],
+                "backing": ["the owner's word: hiss"],
+            },
         )
         self.assertEqual(
             why_noisy(

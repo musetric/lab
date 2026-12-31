@@ -1,15 +1,24 @@
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
+from collections import Counter
 from functools import cache
+from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 import torch
 
 from musetric_toolkit.stem_sources.locations import room_path
-from musetric_toolkit.stem_training.manifest import CATALOG
+from musetric_toolkit.stem_training.manifest import (
+    CATALOG,
+    WORKSPACE,
+    say,
+    told_by,
+    write_rows,
+)
 from musetric_toolkit.stem_training.recorded_noises import at_rate
 
 LISTED = CATALOG / "recorded_rooms.json"
@@ -54,7 +63,7 @@ def read_room(row: dict) -> np.ndarray:
 def recorded_rooms(half: str) -> list[dict]:
     return [
         row
-        for row in json.loads(LISTED.read_text(encoding="utf-8"))
+        for row in told_by(LISTED, "recorded_rooms.py pins the rooms of the reverbs")
         if row["half"] == half
     ]
 
@@ -71,3 +80,53 @@ def by_place(rows: list[dict]) -> list[tuple[str, list[tuple[float, torch.Tensor
             (row["rt_s"], torch.from_numpy(read_room(row)))
         )
     return sorted(places.items())
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Pin the responses of real rooms from which a reverb is laid over a dry "
+            "voice. Of every response the direct sound is cut off, "
+            f"{1000 * CUT_S:.1f} ms after its peak, and the end where the room falls "
+            "into the noise of its recording. Of the rooms for testing nothing is "
+            "ever learned."
+        )
+    )
+    parser.add_argument("rooms", type=Path, help="the measured candidates")
+    args = parser.parse_args(argv)
+    rows = []
+    for row in json.loads(args.rooms.read_text(encoding="utf-8")):
+        path = Path(row["file"])
+        path = path if path.is_absolute() else WORKSPACE / path
+        wave, rate = sf.read(path, dtype="float64", always_2d=True)
+        channels = list(CAPSULES[wave.shape[1]])
+        rows.append(
+            {
+                **{key: row[key] for key in ("half", "place", "set", "position")},
+                "rt_s": row["rt_s"],
+                "channels": channels,
+                "sounds": sounding_part(wave.T[channels], rate),
+                "file": path.relative_to(WORKSPACE).as_posix(),
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                **{key: row[key] for key in ("page", "author", "licence")},
+            }
+        )
+    write_rows(LISTED, rows)
+    for half in ("learning", "testing"):
+        mine = [row for row in rows if row["half"] == half]
+        longest: dict[str, float] = {}
+        for row in mine:
+            longest[row["place"]] = max(longest.get(row["place"], 0), row["rt_s"])
+        lengths = Counter(length_of(seconds) for seconds in longest.values())
+        say(half, len(mine), "responses of", len(longest), "rooms:", dict(lengths))
+
+
+def length_of(seconds: float) -> str:
+    return next(
+        (f"under {bound:g} s" for bound in (0.5, 1, 1.9) if seconds < bound),
+        "1.9 s and more",
+    )
+
+
+if __name__ == "__main__":
+    main()

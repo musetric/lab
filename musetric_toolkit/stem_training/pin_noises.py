@@ -22,7 +22,7 @@ def main(argv: list[str] | None = None) -> None:
         description=(
             "Write the list of noises that a run is pinned to: "
             "the steady noises as they stand now, without the "
-            "rests of our own songs, which the reviewer has not "
+            "rests of our own songs, which the owner has not "
             "heard as noise."
         )
     )

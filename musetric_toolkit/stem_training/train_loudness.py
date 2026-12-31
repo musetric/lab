@@ -21,6 +21,12 @@ from musetric_toolkit.stem_sources.clean.train_cleaner import (
 )
 from musetric_toolkit.stem_sources.fetch import authors
 from musetric_toolkit.stem_training.asked import fault_of as fault_of_asked
+from musetric_toolkit.stem_training.lesson_room import beside_others
+from musetric_toolkit.stem_training.licensed import (
+    REGISTER,
+    by_licence_alone,
+    people_of,
+)
 from musetric_toolkit.stem_training.manifest import AUTHORS_FILE, say
 from musetric_toolkit.stem_training.noise_lesson import (
     ALONE_STEP,
@@ -31,7 +37,6 @@ from musetric_toolkit.stem_training.noise_lesson import (
     Recordings,
     SteadyNoises,
     by_people,
-    everybody_in,
     listed,
     longest_s,
 )
@@ -52,7 +57,8 @@ from musetric_toolkit.stem_training.two_loudnesses import (
 )
 from musetric_toolkit.stem_training.verify import studied
 
-ASKED_COMMIT_GB = 12.0
+if __name__ == "__main__":
+    beside_others()
 ERRORS = ("loudness of the noise", "loudness of the sound")
 FIRST_LOOK = 500
 
@@ -273,22 +279,21 @@ def learning_rows(clean: list[dict], noises: list[dict]) -> list[dict]:
     refuse_kept_back(selected)
     entries = studied(authors.load(AUTHORS_FILE))
 
-    def credits(row: dict) -> set[str]:
-        return {authors.plain(name) for name in (row["person"], *everybody_in(row))}
+    def authors_in(rows: list[dict]) -> set[str]:
+        return {
+            entries.get(key, {}).get("author", key)
+            for row in rows
+            for key in people_of(row)
+        }
 
-    testing = {
-        entries.get(key, {}).get("author", key)
-        for row in (*clean, *noises)
-        if row["half"] == TESTING
-        for key in credits(row)
-    }
-    for row in selected:
-        for key in credits(row):
-            entry = entries.get(key)
-            if entry is None or entry["state"] in authors.SHUT:
-                raise SystemExit(f"contributor not cleared for training: {key}")
-            if entry["author"] in testing:
-                raise SystemExit(f"contributor on both sides: {key}")
+    testing = [row for row in (*clean, *noises) if row["half"] == TESTING]
+    if both := authors_in(selected) & authors_in(testing):
+        raise SystemExit(f"contributor on both sides: {', '.join(sorted(both))}")
+    if alone := by_licence_alone(selected, entries):
+        say(
+            f"{len(alone)} people have no entry in {AUTHORS_FILE.name} and stand by "
+            f"the licence of their recordings alone, as {REGISTER.name} has it"
+        )
     return recordings
 
 

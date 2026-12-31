@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import io
 import json
 import os
 import pathlib
@@ -823,6 +824,32 @@ class LossOfPowerTests(unittest.TestCase):
         ):
             Run(self.folder, self.plan, torch.device("cpu")).checkpoint()
         self.assertEqual(done[-3:], ["flushed", "previous.pt", "last.pt"])
+
+    def test_a_broken_state_is_put_aside_and_the_one_before_it_goes_on(self) -> None:
+        self.run_of_two_states()
+        last = self.folder / "last.pt"
+        whole = last.read_bytes()
+        middle = len(whole) // 2
+        for broken in (
+            b"\0" * len(whole),
+            whole[:middle] + b"\7" * 5000 + whole[middle + 5000 :],
+        ):
+            last.write_bytes(broken)
+            with contextlib.redirect_stdout(io.StringIO()):
+                run = Run(self.folder, self.plan, torch.device("cpu"))
+            self.assertEqual(run.step, 3)
+            self.assertEqual((self.folder / "last.broken").read_bytes(), broken)
+            self.assertFalse(last.exists())
+
+    def test_no_step_stands_twice_when_a_run_goes_on(self) -> None:
+        self.run_of_two_states()
+        with (self.folder / "examples.jsonl").open("ab") as file:
+            file.write(b"\0" * 4121)
+        written = (self.folder / "examples.jsonl").read_bytes()
+        for _ in range(2):
+            Run(self.folder, self.plan, torch.device("cpu"))
+            self.assertEqual(self.steps(), [0, 1, 2, 3, 4])
+            self.assertEqual((self.folder / "examples.before-5").read_bytes(), written)
 
 
 class StepInPartsTests(unittest.TestCase):

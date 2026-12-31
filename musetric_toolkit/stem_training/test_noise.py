@@ -110,7 +110,7 @@ class NoiseTests(unittest.TestCase):
 
     def test_a_voice_with_a_noise_of_its_own_is_not_asked_and_gets_none(self) -> None:
         noisy = {
-            "one": {"dry_lead": [], "double_harmony": ["his word: hiss"]},
+            "one": {"dry_lead": [], "double_harmony": ["the owner's word: hiss"]},
             "two": {"dry_lead": []},
         }
         told = self.with_recorded(leave_out=0.5, listed={"noisy": noisy})

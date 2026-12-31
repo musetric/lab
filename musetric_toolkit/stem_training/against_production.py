@@ -21,12 +21,12 @@ from musetric_toolkit.stem_training.check import (
     singers_of,
     stems_of,
 )
-from musetric_toolkit.stem_training.manifest import PROJECT, say
+from musetric_toolkit.stem_training.manifest import WORKSPACE, say
 from musetric_toolkit.stem_training.separate import learned_songs, load_model
 from musetric_toolkit.stem_training.song_unet import RATE, lowest_to_the_band
 
 TOLD = DATA / "first-training" / "production.jsonl"
-PRODUCTION = PROJECT / "models" / "mel-band-roformer-duality-kara2-student"
+PRODUCTION = WORKSPACE / "models" / "mel-band-roformer-duality-kara2-student"
 WINDOW = 441 * 1099
 STEP = 8 * RATE
 ASKED = {

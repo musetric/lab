@@ -134,7 +134,7 @@ class ReviewEvidence(unittest.TestCase):
         self.assertIn(
             "no page",
             fault_of(
-                {"accepted": "called clean by the reviewer by ear"},
+                {"accepted": "called clean by the owner by ear"},
                 ["a"],
                 True,
                 self.rounds,
@@ -269,7 +269,7 @@ class AnAcceptedVersion(unittest.TestCase):
         self.assertEqual(
             word_of({"cut_by": "aaa"}, self.accepted),
             (
-                "cut by a version the reviewer accepted (round-1, "
+                "cut by a version the owner accepted (round-1, "
                 "2026-12-30), looked at by the coordinator and the "
                 "critic"
             ),
@@ -285,7 +285,7 @@ class AnAcceptedVersion(unittest.TestCase):
                 },
                 self.accepted,
             ),
-            "the reviewer, round-1, horn.clean: clean",
+            "the owner, round-1, horn.clean: clean",
         )
 
     def test_a_version_the_owner_has_not_heard_says_so_and_needs_both_looks(self):
@@ -299,7 +299,7 @@ class AnAcceptedVersion(unittest.TestCase):
             word_of({"cut_by": "aaa"}, self.accepted),
             (
                 "cut by version aaa, looked at by the coordinator and "
-                "the critic, not heard by the reviewer"
+                "the critic, not heard by the owner"
             ),
         )
         self.looked(self.both[1])

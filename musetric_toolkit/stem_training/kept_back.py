@@ -7,6 +7,7 @@ from musetric_toolkit.stem_sources.fetch.authors import load
 from musetric_toolkit.stem_training.manifest import AUTHORS_FILE, CATALOG, checked_pin
 
 GUARD, RECORDS = (CATALOG / "second_guard.json", "https://zenodo.org/records/")
+LET_GO = CATALOG / "second_guard.settings.json"
 NOBODY = "(?!)"
 PLACES = {
     "8147434": (
@@ -19,7 +20,7 @@ PLACES = {
             "string quartet of the hochschule "
             "d|duesseldorf-quartet|\\bdq-|(?<![a-z0-9])(?:quartet|violin|cello)_(?:long|phrase)_"
         ),
-        "viola|cello|(?<![a-z])vl[ac](?![a-z])|christian epe|dieter leckschat",
+        "viola|cello|(?<![a-z])vl[ac](?![a-z])",
         "violin|vl\\d|_ref",
     ),
     "18696785": ("cnsm|\\bcn-\\d|player \\d+[/\\\\]scale_", "soloist", NOBODY),
@@ -46,6 +47,12 @@ def names_of(record: str) -> set[str]:
     }
 
 
+@cache
+def let_go(record: str) -> tuple[str, ...]:
+    told = load(LET_GO)["named, and yet free to learn"] if LET_GO.exists() else {}
+    return tuple(name.lower() for name in told.get(record, ()))
+
+
 def words_in(told) -> list[str]:
     if isinstance(told, dict):
         return [word for pair in told.items() for one in pair for word in words_in(one)]
@@ -58,10 +65,13 @@ def of_the_guard(word: str) -> bool:
     def says(pattern):
         return re.search(pattern, word, re.I)
 
+    def free_by_name(record):
+        return any(name in word.lower() for name in let_go(record))
+
     return word in pins() or any(
         (
             (record in word or word.lower() in names_of(record) or says(place))
-            and bool(says(shut) or not says(free))
+            and bool(says(shut) or not (says(free) or free_by_name(record)))
             for record, (place, free, shut) in PLACES.items()
         )
     )

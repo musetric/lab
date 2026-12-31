@@ -46,7 +46,7 @@ BY_RESTS, UNDER_THE_PLAYING, BY_MOMENT = (
 )
 BY_THE_RULE, IN_RESTS = (
     (
-        "none, by the reviewer's rule on synthesisers; what "
+        "none, by the owner's rule on synthesisers; what "
         "its file holds in the rests stands for it"
     ),
     0.9,

@@ -62,6 +62,11 @@ def main_cli(argv: list[str] | None = None) -> None:
 
         separate.main(args.options)
     elif args.command == "train-loudness":
+        from musetric_toolkit.stem_training.lesson_room import (  # noqa: PLC0415
+            beside_others,
+        )
+
+        beside_others()
         from musetric_toolkit.stem_training import train_loudness  # noqa: PLC0415
 
         train_loudness.main(args.options)

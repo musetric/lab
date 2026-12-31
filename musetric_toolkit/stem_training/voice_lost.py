@@ -10,7 +10,7 @@ from musetric_toolkit.stem_training.manifest import say
 
 if __name__ == "__main__":
     give_way()
-    os.environ["CUT_ON"] = "cpu"
+    os.environ["MUSETRIC_DENOISE_DEVICE"] = "cpu"
 import numpy as np
 import torch
 
