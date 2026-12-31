@@ -1,6 +1,7 @@
 import { dataUrl, el } from './dom.js';
 import { Layers } from './layers.js';
 import { loudOutput, wakeLoudness } from './loudness.js';
+import { Loop, loopTime, playbackRange } from './loop.js';
 import { Spectrogram } from './spectrogram.js';
 import { clock, moment } from './time.js';
 import { Timeline } from './timeline.js';
@@ -64,11 +65,13 @@ export class Player {
     if (!this.running) return this.position;
     const { context } = loudOutput();
     const heard = context.currentTime - (context.outputLatency || 0) - this.running.at;
-    return Math.min(this.dur(), this.running.from + Math.max(0, heard));
+    return Math.min(this.dur(), loopTime(this.running.from + Math.max(0, heard), this.running.range));
   }
 
   reachable(time) {
-    return Math.max(0, Math.min(this.dur() - SEEK_END_MARGIN_SECONDS, time));
+    const range = this.loop?.range;
+    if (range) return time < range.start || time >= range.end ? range.start : time;
+    return Math.max(0, Math.min(this.dur() - Math.min(SEEK_END_MARGIN_SECONDS, this.dur() / 2), time));
   }
 
   addTrack(track) {
@@ -157,6 +160,7 @@ export class Player {
   view(source, duration) {
     this.spectrogram = new Spectrogram(this.params, source, this.tracks, duration);
     this.timeline = new Timeline(this, this.spectrogram, duration);
+    this.loop = new Loop(this, source.rate ?? loudOutput().context.sampleRate);
     if (!this.spectrogram.frames) warn('No spectrogram data for ' + this.id + ': rebuild clips/manifest.json with build_manifest.py.');
     const { picture } = this.spectrogram;
     const resizer = new ResizeObserver((entries) => {
@@ -226,11 +230,11 @@ export class Player {
     this.playButton.setAttribute('aria-pressed', this.playing ? 'true' : 'false');
   }
 
-  seek(time) {
-    const target = this.reachable(time);
+  seek(time, exact = false) {
+    const target = exact ? time : this.reachable(time);
     this.timeline?.jump(target);
     if (this.playing) {
-      this.start(target);
+      this.start(target, exact);
       return;
     }
     this.position = target;
@@ -306,14 +310,14 @@ export class Player {
     else this.start();
   }
 
-  async start(from) {
+  async start(from, exact = false) {
     if (!this.opened) return;
     for (const other of players) if (other !== this && other.playing) other.stop();
     const token = ++this.token;
     const before = this.time();
     this.silence();
     const asked = from === undefined && before > this.reachable(before) ? 0 : from ?? before;
-    this.position = this.reachable(asked);
+    this.position = exact ? asked : this.reachable(asked);
     this.playing = true;
     this.render();
     this.draw(this.position);
@@ -328,7 +332,7 @@ export class Player {
     const at = context.currentTime + LEAD_SECONDS;
     fade.gain.setValueAtTime(0, at);
     fade.gain.linearRampToValueAtTime(1, at + FADE_SECONDS);
-    this.running = { from: this.position, at, sources: [], fade, gains: new Map() };
+    this.running = { range: playbackRange(this.loop?.range, context.sampleRate), from: this.position, at, sources: [], fade, gains: new Map() };
     for (const track of this.tracks) {
       if (!track.buffer) continue;
       track.gain = context.createGain();
@@ -337,7 +341,7 @@ export class Player {
       this.running.gains.set(track, []);
       this.join(track, at, this.position);
     }
-    this.check = setInterval(() => {
+    if (!this.running.range) this.check = setInterval(() => {
       if (this.time() >= this.dur() - END_MARGIN_SECONDS) this.onEnd();
     }, END_CHECK_MS);
     this.tick();
@@ -356,7 +360,13 @@ export class Player {
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(gain);
-      source.start(at, from);
+      const { range } = this.running;
+      if (range) {
+        source.loop = true;
+        source.loopStart = range.start;
+        source.loopEnd = range.end;
+      }
+      source.start(at, loopTime(from, range));
       sources.push(source);
       joined[layer] = gain.gain;
     });

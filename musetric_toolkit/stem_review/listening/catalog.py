@@ -70,6 +70,16 @@ def fields(meta: dict) -> dict:
     for item in meta["items"]:
         track_fields(item, meta, result)
         for question in item.get("questions", []):
+            if "field" in question:
+                result[question["id"]] = {
+                    "item": item["id"],
+                    "question": question["field"],
+                    "prompt": question["text"],
+                    "kind": question["kind"],
+                    "track": question["track"],
+                    "starts_s": item["starts_s"],
+                }
+                continue
             for number, part in enumerate(question["parts"]):
                 key = f"{question['id']}.{number}"
                 if key in result:

@@ -87,7 +87,7 @@ async function main() {
     if (!record || record === current) return;
     closeTicks();
     if (current) {
-      current.player.close();
+      current.player?.close();
       current.view.hidden = true;
       current.button.classList.remove('current');
       current.button.removeAttribute('aria-current');
@@ -97,14 +97,16 @@ async function main() {
     record.button.classList.add('current');
     record.button.setAttribute('aria-current', 'true');
     record.button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    record.player.open();
+    record.player?.open();
     panel.scrollTop = 0;
     if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
   }
 
   function step(delta) {
-    const index = items.indexOf(current) + delta;
-    go(items[Math.min(items.length - 1, Math.max(0, index))].id);
+    const index = items.indexOf(current);
+    for (let i = index + delta; i >= 0 && i < items.length; i += delta) {
+      if (!items[i].button.hidden) return go(items[i].id);
+    }
   }
 
   function applyAnswers() {
@@ -146,6 +148,7 @@ async function main() {
     const node = event.target;
     const pid = node && node.getAttribute && node.getAttribute('data-pid');
     if (!pid) return;
+    if (node.type === 'number' && !node.validity.valid) return;
     const value = node.value;
     const before = answers.get(pid);
     if (value === '' ? before === undefined : before === value) return;
@@ -160,7 +163,7 @@ async function main() {
 
   function openSummary() {
     summaryBox.value = summaryText(round, items, questions, answers);
-    summaryHint.textContent = 'These answers could not all be saved to ' + answers.file + '. Copy the text to keep them.';
+    summaryHint.textContent = !answers.unsaved() ? 'Current answers' : 'These answers could not all be saved to ' + answers.file + '. Copy the text to keep them.';
     overlay.hidden = false;
     summaryBox.focus();
     summaryBox.select();
@@ -182,13 +185,14 @@ async function main() {
       if (event.key === 'Escape') closeSummary();
       return;
     }
-    if (isTyping(target)) {
+    if (isTyping(target) || target.matches?.('select, input[type=number], input[type=search]')) {
       if (event.key === 'Escape') target.blur();
       return;
     }
     if (event.ctrlKey || event.metaKey || event.altKey || !current) return;
     if (target && target.tagName === 'AUDIO') return;
     const player = current.player;
+    if (!player && !['ArrowUp', 'ArrowDown', 'KeyQ', 'KeyE'].includes(event.code)) return;
     const digit = /^(?:Digit|Numpad)([0-9])$/.exec(event.code);
     if (digit) {
       event.preventDefault();
@@ -247,6 +251,10 @@ async function main() {
   });
 
   applyAnswers();
+  if (answers.readOnly) {
+    for (const node of panel.querySelectorAll('.qc input, .qc select, .qc textarea, .qc button, .tanswers input, .tanswers textarea, .tanswers button')) node.disabled = true;
+    answers.show('Read only', '');
+  }
   refresh();
   const first = byId.get(decodeURIComponent(location.hash.slice(1))) || items[0];
   go(first.id);

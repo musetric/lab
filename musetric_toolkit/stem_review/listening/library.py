@@ -11,6 +11,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
+from musetric_toolkit.stem_review.listening.builder.results import RoundBook
+from musetric_toolkit.stem_review.listening.builder.rounds import verify
 from musetric_toolkit.stem_review.listening.catalog import fields
 from musetric_toolkit.stem_review.listening.main_cli import (
     HOST,
@@ -31,6 +33,12 @@ def read_plans(path: Path) -> dict:
     for key, plan in plans.items():
         if not re.fullmatch(r"[\w-]+", key) or plan["page"] not in PAGES:
             raise ValueError(f"Invalid round {key}")
+        if plan["page"] == "builder":
+            folder = Path(plan["data"]).resolve()
+            plan.update(
+                meta=str(folder / "meta.json"), answers=str(folder / "answers.json")
+            )
+            plan.setdefault("painter", str(folder / "painter.js"))
         if plan["port"] in ports:
             raise ValueError(f"Duplicate port for {key}")
         ports.add(plan["port"])
@@ -129,12 +137,18 @@ class Library(ThreadingHTTPServer):
         with self.lock:
             if key in self.rounds:
                 return self.rounds[key].url
+            folder = Path(plan["data"]).resolve()
+            book = (
+                RoundBook(folder, verify(folder))
+                if plan["page"] == "builder"
+                else AnswerBook(answers)
+            )
             try:
                 server = ListeningServer(
                     port,
                     Path(plan["meta"]),
-                    Path(plan["data"]).resolve(),
-                    AnswerBook(answers),
+                    folder,
+                    book,
                     site_for(plan),
                 )
             except OSError:

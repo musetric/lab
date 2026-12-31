@@ -32,6 +32,9 @@ CONTENT_TYPES = {
     ".json": "application/json; charset=utf-8",
     ".flac": "audio/flac",
     ".wav": "audio/wav",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".webp": "image/webp",
     ".bin": "application/octet-stream",
 }
 RANGE_PATTERN = re.compile(r"bytes=(\d*)-(\d*)")
@@ -300,6 +303,8 @@ def checked_revision(value: object) -> int:
 
 
 class AnswerBook:
+    session: str | None = None
+
     def __init__(self, path: Path) -> None:
         self.path = path
         self.log_path = path.with_name(path.stem + LOG_SUFFIX)
@@ -423,6 +428,8 @@ class Site:
             root = self.mounts[first]
         if not relative.startswith(("clips/", "layers/")) and relative != "words.json":
             return None
+        if self.page == "builder" and relative.startswith("clips/images/"):
+            return file_inside(root, relative, (".png", ".jpg", ".webp"))
         return file_inside(root, relative, DATA_SUFFIXES)
 
 
@@ -511,13 +518,14 @@ class ListeningHandler(BaseHTTPRequestHandler):
             request = json.loads(body.decode("utf-8"))
             if not isinstance(request, dict):
                 raise ValueError("the body must be an object")
+            if self.server.book.session != request.get("session"):
+                raise AnswerConflictError(self.server.book.revision)
             revision = checked_revision(request.get("revision"))
             answers = checked_answers(request.get("answers"))
+            state, change = self.server.book.replace(revision, answers)
         except ValueError as error:
             self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
             return
-        try:
-            state, change = self.server.book.replace(revision, answers)
         except AnswerConflictError as conflict:
             self.send_json(
                 HTTPStatus.CONFLICT,
@@ -553,7 +561,10 @@ class ListeningHandler(BaseHTTPRequestHandler):
             return
         route = self.route()
         if route == ANSWERS_ROUTE:
-            self.send_json(HTTPStatus.OK, self.server.book.snapshot(), head)
+            state = self.server.book.snapshot()
+            if self.server.site.read_only:
+                state["read_only"] = True
+            self.send_json(HTTPStatus.OK, state, head)
             return
         if route == META_ROUTE:
             self.send_file(self.server.meta, head)
@@ -654,7 +665,9 @@ def parse_args() -> argparse.Namespace:
         )
     )
     parser.add_argument("--read-only", action="store_true")
-    parser.add_argument("--page", choices=sorted(PAGES), default="base")
+    parser.add_argument(
+        "--page", choices=sorted(PAGES.keys() - {"builder"}), default="base"
+    )
     parser.add_argument(
         "--painter",
         type=Path,
