@@ -117,7 +117,10 @@ def dry_by_ear() -> dict[str, tuple[str, ...]]:
 @cache
 def quiet_by_measure() -> dict[str, tuple[str, ...]]:
     return {
-        LEARNING: (*SETTINGS.numbered("quiet_by_measure", 13, 28), "071"),
+        LEARNING: (
+            *SETTINGS.numbered("quiet_by_measure", 13, 28),
+            SETTINGS["quiet_by_measure_61"],
+        ),
         TESTING: SETTINGS.numbered("quiet_by_measure", 29, 31),
     }
 
@@ -135,9 +138,7 @@ def levels_by_the_map() -> dict[tuple[str, str], float]:
 @cache
 def held_noises() -> tuple[str, ...]:
     return (
-        *SETTINGS.numbered("held_noises", 39, 40),
-        "071",
-        *SETTINGS.numbered("held_noises", 41, 60),
+        *SETTINGS.numbered("held_noises", 39, 61),
         *only_to_hear(),
     )
 
