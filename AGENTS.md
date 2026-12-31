@@ -12,6 +12,7 @@
 
 - `musetric_toolkit/data`: the independent `musetric-data` workspace package for dataset catalogs and file integrity. See its [readme](musetric_toolkit/data/readme.md) for the CPU-only commands.
 
+- `musetric_toolkit/denoise_audio`: [noise, hum and headphone sound](musetric_toolkit/denoise_audio/readme.md) out of one recording or a list (`musetric-denoise`, `musetric-denoise-list`).
 - `musetric_toolkit/stem_sources`: source preparation and acoustic measurements. Project settings, records and audio live outside the code repository.
 - `musetric_toolkit/stem_review`: [isolated stem review](musetric_toolkit/stem_review/readme.md), render checks and noise mixing.
 - `musetric_toolkit/stem_training`: [model training](musetric_toolkit/stem_training/readme.md) for the separation experiments.

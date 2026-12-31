@@ -14,13 +14,13 @@ from musetric_toolkit.stem_sources.clean.bank import (
     DATA,
     LEARNING,
     LISTED,
-    NEW_TO_THE_NETWORKS,
     PAUSES,
     REST_BESIDE,
     SEEN,
     SONGS,
     TESTING,
     allowed,
+    new_to_the_networks,
 )
 from musetric_toolkit.stem_sources.clean.beside import give_way
 from musetric_toolkit.stem_sources.clean.networks import loaded
@@ -47,7 +47,11 @@ from musetric_toolkit.stem_training.examples import (
 from musetric_toolkit.stem_training.recorded_room import recorded_room
 from musetric_toolkit.stem_training.song_unet import RATE
 
-SETTINGS = catalog("clean", "check_cleaner")
+SETTINGS = catalog(
+    "clean",
+    "check_cleaner",
+    "the whispered clips and the songs of six named breaths of this check",
+)
 ROOT = STEM_PROJECT
 if __name__ == "__main__":
     give_way()
@@ -58,46 +62,15 @@ SINGS_DB, PAUSE_DB = (-20.0, -35.0)
 NOBODY_SINGS_HERTZ = 60
 AIRY_HERTZ, AIRY_SHARE = (2500, 0.6)
 S_DB, BREATH_DB = (-25.0, (-45.0, -25.0))
-WHISPERS = tuple(SETTINGS.get("whispers", []))
 VOICES_OF_A_NOISE = 3
 LONG_PAUSE, LAST_MOMENTS = (15, 8)
 NAMED_BREATHS = (
-    (
-        SETTINGS.get("named_breaths_2", "unconfigured-named_breaths_2"),
-        "dry_lead",
-        269.6,
-        272.6,
-    ),
-    (
-        SETTINGS.get("named_breaths_3", "unconfigured-named_breaths_3"),
-        "dry_lead",
-        219.5,
-        222.5,
-    ),
-    (
-        SETTINGS.get("named_breaths_4", "unconfigured-named_breaths_4"),
-        "double_harmony",
-        186.0,
-        190.0,
-    ),
-    (
-        SETTINGS.get("named_breaths_5", "unconfigured-named_breaths_5"),
-        "dry_lead",
-        79.5,
-        82.5,
-    ),
-    (
-        SETTINGS.get("named_breaths_6", "unconfigured-named_breaths_6"),
-        "dry_lead",
-        19.5,
-        28.0,
-    ),
-    (
-        SETTINGS.get("named_breaths_7", "unconfigured-named_breaths_7"),
-        "dry_lead",
-        101.5,
-        107.0,
-    ),
+    ("dry_lead", 269.6, 272.6),
+    ("dry_lead", 219.5, 222.5),
+    ("double_harmony", 186.0, 190.0),
+    ("dry_lead", 79.5, 82.5),
+    ("dry_lead", 19.5, 28.0),
+    ("dry_lead", 101.5, 107.0),
 )
 LEAST_MARKED, NOTHING_DB = (1.5, -99.0)
 QUIET_VOICE_DB, LEAST_HELD = (-48.0, 2.0)
@@ -425,7 +398,7 @@ def voices_of(bank: Bank, examples: StemsApart) -> list[tuple[str, dict, torch.T
 
 def whispers(device: torch.device) -> list[tuple[str, dict, torch.Tensor]]:
     found = []
-    for name in WHISPERS:
+    for name in SETTINGS["whispers"]:
         wave = read(DATA / "round-19" / "clips" / f"{name}.flac").to(device)
         found.append(
             (
@@ -871,9 +844,18 @@ def bands(examples: StemsApart, network: Network, rows: list[dict]) -> None:
                 )
 
 
+def breath_places() -> list[tuple[str, str, float, float]]:
+    return [
+        (song, *place)
+        for song, place in zip(
+            SETTINGS.numbered("named_breaths", 2, 7), NAMED_BREATHS, strict=True
+        )
+    ]
+
+
 def named_breaths(examples: StemsApart, network: Network, rows: list[dict]) -> None:
     songs = allowed(json.loads(SONGS.read_text(encoding="utf-8")))
-    for song, stem in dict.fromkeys(place[:2] for place in NAMED_BREATHS):
+    for song, stem in dict.fromkeys(place[:2] for place in breath_places()):
         wave = (
             read(DATA / songs[song]["stems"][stem]["file"])
             .to(examples.device)
@@ -881,7 +863,7 @@ def named_breaths(examples: StemsApart, network: Network, rows: list[dict]) -> N
         )
         noise = network({"voice": wave})["voice"][NOISE]
         for first, last in (
-            place[2:] for place in NAMED_BREATHS if place[:2] == (song, stem)
+            place[2:] for place in breath_places() if place[:2] == (song, stem)
         ):
             place = slice(int(first * RATE), int(last * RATE))
             rows.append(
@@ -1093,7 +1075,7 @@ def noisy_songs(examples: StemsApart, network: Network, rows: list[dict]) -> Non
                         if sum((end - begin for begin, end in places)) < LEAST_MARKED
                         else (
                             "new to every network"
-                            if song.startswith("page-") or song in NEW_TO_THE_NETWORKS
+                            if song.startswith("page-") or song in new_to_the_networks()
                             else "known to the old network"
                         )
                     ),
@@ -1425,6 +1407,7 @@ def main() -> None:
         "--memory", type=float, default=3.0, help="GiB of the graphics card at most"
     )
     args = parser.parse_args()
+    SETTINGS.check()
     device = torch.device("cpu" if args.cpu else "cuda")
     if device.type == "cuda":
         torch.cuda.set_per_process_memory_fraction(

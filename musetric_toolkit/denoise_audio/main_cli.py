@@ -11,6 +11,16 @@ from musetric_toolkit.denoise_audio.audio_io import decoded, digest, save_result
 from musetric_toolkit.denoise_audio.parameters import DEFAULTS
 
 
+def select_device(parser: argparse.ArgumentParser, device: str) -> None:
+    os.environ["MUSETRIC_DENOISE_DEVICE"] = device
+    from musetric_toolkit.denoise_audio.tensors import DEVICE
+
+    if str(DEVICE) != device:
+        parser.error(
+            "The backend is already initialized. Select the device in a new process"
+        )
+
+
 def main_cli(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description="Separate background in mono or stereo audio."
@@ -54,14 +64,9 @@ def main_cli(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=args.log_level.upper())
     if args.output.exists():
         parser.error("The output directory must be new")
-    os.environ["MUSETRIC_DENOISE_DEVICE"] = args.device
+    select_device(parser, args.device)
     from musetric_toolkit.denoise_audio.inference import Inputs, denoise
-    from musetric_toolkit.denoise_audio.tensors import DEVICE
 
-    if str(DEVICE) != args.device:
-        parser.error(
-            "The backend is already initialized. Select the device in a new process"
-        )
     args_data = (
         json.loads(args.parameters.read_text(encoding="utf8"))
         if args.parameters

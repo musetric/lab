@@ -10,6 +10,7 @@ import tempfile
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -18,7 +19,11 @@ from musetric_toolkit.stem_sources.locations import catalog
 from musetric_toolkit.stem_sources.output import emit
 from musetric_toolkit.stem_sources.rounds import albumdb
 
-SETTINGS = catalog("rounds", "ccmixter")
+SETTINGS = catalog(
+    "rounds",
+    "ccmixter",
+    "the songs of the ccMixter round with their parts, notes and balance references",
+)
 rebuild = albumdb.rebuild
 RATE = 44100
 LAG_LIMIT_SECONDS = 30
@@ -117,23 +122,31 @@ def configured_song(row: dict) -> Song:
     )
 
 
-SONGS = tuple(configured_song(row) for row in SETTINGS.get("songs", []))
-FILE_NOTES = {Ref(**ref): note for ref, note in SETTINGS.get("file_notes", [])}
-ENTRY_NOTES = {Ref(**ref): note for ref, note in SETTINGS.get("entry_notes", [])}
-MIX_HOLDS = SETTINGS.get("mix_holds", {})
-TRACKS_HELD = {
-    name: tuple(parts) for name, parts in SETTINGS.get("tracks_held", {}).items()
-}
-BALANCE = {
-    item: (mix, tuple(Ref(**ref) for ref in refs))
-    for item, (mix, refs) in SETTINGS.get("balance", {}).items()
-}
-PAGE_NOTES = SETTINGS.get("page_notes", {})
-FIELDS = SETTINGS.get("fields", {})
+@cache
+def songs() -> tuple[Song, ...]:
+    return tuple(configured_song(row) for row in SETTINGS["songs"])
+
+
+@cache
+def file_notes() -> dict[Ref, str]:
+    return {Ref(**ref): note for ref, note in SETTINGS["file_notes"]}
+
+
+@cache
+def entry_notes() -> dict[Ref, str]:
+    return {Ref(**ref): note for ref, note in SETTINGS["entry_notes"]}
+
+
+@cache
+def balance() -> dict[str, tuple[str, tuple[Ref, ...]]]:
+    return {
+        item: (mix, tuple(Ref(**ref) for ref in refs))
+        for item, (mix, refs) in SETTINGS["balance"].items()
+    }
 
 
 def song_of(item: str) -> Song:
-    found = [song for song in SONGS if song.item == item]
+    found = [song for song in songs() if song.item == item]
     if len(found) != 1:
         raise SystemExit(f"no song {item}")
     return found[0]
@@ -159,7 +172,7 @@ def file_hashes(path: Path) -> tuple[int, str, str]:
 
 def uses() -> dict[Ref, list[str]]:
     found: dict[Ref, list[str]] = {}
-    for song in SONGS:
+    for song in songs():
         for track in song.parts:
             for ref in track.sources:
                 found.setdefault(ref, []).append(f"{song.item}/{track.name}")
@@ -200,8 +213,8 @@ def zip_entries(
                 ),
                 "used_by": used.get(ref, []),
             }
-            if ref in ENTRY_NOTES:
-                entry["note"] = ENTRY_NOTES[ref]
+            if ref in entry_notes():
+                entry["note"] = entry_notes()[ref]
             found.append(entry)
     return found
 
@@ -230,8 +243,8 @@ def file_record(file: dict, round_dir: Path, used: dict[Ref, list[str]]) -> dict
         )
     else:
         record["used_by"] = used.get(ref, [])
-    if ref in FILE_NOTES:
-        record["note"] = FILE_NOTES[ref]
+    if ref in file_notes():
+        record["note"] = file_notes()[ref]
     emit(f"{file['path']}: {size} bytes, sha256 {sha256}", flush=True)
     return record
 
@@ -249,7 +262,7 @@ def write_sources(args: argparse.Namespace) -> None:
         for file in upload["files"]
         for entry in [None, *file.get("entries", [])]
     }
-    missing = [ref for song in SONGS for ref in song.every_ref() if ref not in listed]
+    missing = [ref for song in songs() for ref in song.every_ref() if ref not in listed]
     if missing:
         raise SystemExit(f"the songs use files the base does not list: {missing}")
     out = {
@@ -258,7 +271,7 @@ def write_sources(args: argparse.Namespace) -> None:
         "fetched_on": args.fetched_on or base["fetched_on"],
         "download_page": base["download_page"],
         "published_data": base["published_data"],
-        "fields": FIELDS,
+        "fields": SETTINGS["fields"],
         "uploads": base["uploads"],
     }
     write_json(args.out, out)
@@ -356,7 +369,7 @@ def write_recipe(args: argparse.Namespace) -> None:
     paths = path_index(read_json(args.sources))
     present = [
         f"clips/{song.item}"
-        for song in SONGS
+        for song in songs()
         if (args.clips / "clips" / song.item).exists()
     ]
     if present:
@@ -366,7 +379,7 @@ def write_recipe(args: argparse.Namespace) -> None:
     args.clips.mkdir(parents=True, exist_ok=True)
     clips = []
     with tempfile.TemporaryDirectory(dir=args.clips, prefix=".stage-") as stage_name:
-        for song in SONGS:
+        for song in songs():
             clip = song_clip(
                 tools, recipe, song, paths, args.round, args.clips, Path(stage_name)
             )
@@ -575,7 +588,7 @@ def track_sums(tracks: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
     sums.update(
         {
             holds: np.sum([tracks[name] for name in names], axis=0)
-            for holds, names in TRACKS_HELD.items()
+            for holds, names in SETTINGS["tracks_held"].items()
             if all(name in tracks for name in names)
         }
     )
@@ -652,7 +665,7 @@ def song_report(
             )
             for other in song.played() + [kept for _, kept in song.kept]
         }
-        holds = MIX_HOLDS.get(name, "all tracks")
+        holds = SETTINGS["mix_holds"].get(name, "all tracks")
         whole = spectra.lag(
             f"file:{paths[ref]}", mix, f"sum:{holds}", sums[holds], limit
         )
@@ -695,14 +708,18 @@ def song_report(
         )
         for label, a, b in song.checks
     }
-    if song.item == SETTINGS.get("harmony_test"):
+    if song.item == SETTINGS["harmony_test"]:
         demo_lag = report["against_mixes"]["the demo mix"]["sum"]["differences"][
             "lag_samples"
         ]
         report["fits"] = harmony_fits(song, loaded, paths, length, demo_lag)
-    if song.item in BALANCE:
+    if song.item in balance():
         report["balance"] = balance_fit(
-            song, loaded, paths, length, report["against_mixes"][BALANCE[song.item][0]]
+            song,
+            loaded,
+            paths,
+            length,
+            report["against_mixes"][balance()[song.item][0]],
         )
     return report
 
@@ -886,7 +903,7 @@ def balance_fit(
     length: int,
     against: dict,
 ) -> dict:
-    mix_name, own_lag = BALANCE[song.item]
+    mix_name, own_lag = balance()[song.item]
     lag = against["lag_samples"]
     mix = rebuild.cut(albumdb.stereo(loaded[dict(song.mixes)[mix_name]]), lag, length)
     shifts = {
@@ -1050,7 +1067,7 @@ def write_measured(args: argparse.Namespace) -> None:
     data = read_json(args.recipe) if args.recipe else read_json(args.base)
     tools, recipe = recipe_tools(args.ffmpeg, data)
     paths = path_index(read_json(args.sources))
-    items = args.only or [song.item for song in SONGS]
+    items = args.only or [song.item for song in songs()]
 
     def measured_song(item: str) -> dict:
         report = song_report(tools, recipe, song_of(item), paths, args.round)
@@ -1100,7 +1117,7 @@ def artist_line(uploads: list[dict]) -> str:
     featuring = first.get("featuring", "").removeprefix("Feat. ")
     return (
         f"{first['artist']} featuring {featuring}"
-        if featuring and first["item"] != SETTINGS.get("skip_featured_artist")
+        if featuring and first["item"] != SETTINGS["skip_featured_artist"]
         else first["artist"]
     )
 
@@ -1170,7 +1187,7 @@ def page_item(song: Song, clip: dict, measured: dict, sources: dict) -> dict:
         track for track in clip["tracks"] if track["role"] == "instrumental"
     )
     tracks = measured["tracks"]
-    balanced = song.item in BALANCE
+    balanced = song.item in balance()
     paths = path_index(sources)
     anchors = {paths[ref]: paths[anchor] for ref, anchor in song.gain_of}
     parts = [
@@ -1210,7 +1227,7 @@ def page_item(song: Song, clip: dict, measured: dict, sources: dict) -> dict:
         else f"one number for all {NUMBER_WORDS[count]}"
     )
     fitted = (
-        f"each file at the gain its part names, fitted to {BALANCE[song.item][0]},"
+        f"each file at the gain its part names, fitted to {balance()[song.item][0]},"
         " then "
         if balanced
         else ""
@@ -1237,7 +1254,7 @@ def page_item(song: Song, clip: dict, measured: dict, sources: dict) -> dict:
         "license": licence_line(uploads),
         "window": f"the whole song, {albumdb.minutes(clip['samples'] / RATE)}",
         "gains": gains,
-        "notes": PAGE_NOTES[song.item],
+        "notes": SETTINGS["page_notes"][song.item],
         "parts": parts,
         "questions": page_questions(song.item),
     }
@@ -1304,7 +1321,7 @@ def file_rows(measured: dict, paths: dict[Ref, str]) -> list[str]:
         "| Item | Played files | Format | Length, s | Mixes, s |",
         "| --- | ---: | --- | --- | --- |",
     ]
-    for song in SONGS:
+    for song in songs():
         report = measured["songs"][song.item]
         played = [report["files"][paths[ref]]["seconds"] for ref in song.played()]
         mixes = (
@@ -1334,7 +1351,7 @@ def held_refs(song: Song, holds: str) -> list[Ref]:
     return [
         ref
         for track in song.parts
-        if track.name in TRACKS_HELD[holds]
+        if track.name in SETTINGS["tracks_held"][holds]
         for ref in track.sources
     ]
 
@@ -1347,7 +1364,7 @@ def mix_rows(measured: dict, paths: dict[Ref, str]) -> list[str]:
         ),
         "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
-    for song in SONGS:
+    for song in songs():
         report = measured["songs"][song.item]
         for name, _ref in song.mixes:
             against = report["against_mixes"][name]
@@ -1382,7 +1399,7 @@ def offset_rows(measured: dict, paths: dict[Ref, str]) -> list[str]:
         "| Item | File | Measured as | Lag, samples | r | Shift, samples | Shift, ms |",
         "| --- | --- | --- | ---: | ---: | ---: | ---: |",
     ]
-    for song in SONGS:
+    for song in songs():
         report = measured["songs"][song.item]
         for ref, offset, basis in song.offsets:
             check = report["checks"][basis]
@@ -1426,8 +1443,8 @@ def balance_rows(recipe: dict, measured: dict, paths: dict[Ref, str]) -> list[st
         ),
         "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |",
     ]
-    for song in SONGS:
-        if song.item not in BALANCE:
+    for song in songs():
+        if song.item not in balance():
             continue
         fit = measured["songs"][song.item]["balance"]
         gains = page_gains(recipe, song.item)
@@ -1473,8 +1490,8 @@ def balance_residual_rows(measured: dict) -> list[str]:
         ),
         "| --- | --- | ---: | ---: | ---: |",
     ]
-    for song in SONGS:
-        if song.item in BALANCE:
+    for song in songs():
+        if song.item in balance():
             fit = measured["songs"][song.item]["balance"]
             rows.append(
                 f"| {song.item} | {fit['mix']} |"
@@ -1755,10 +1772,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    if not SONGS:
-        raise SystemExit(
-            "Configure tools/rounds/ccmixter.settings.json in the stem project"
-        )
+    SETTINGS.check()
     args.run(args)
 
 

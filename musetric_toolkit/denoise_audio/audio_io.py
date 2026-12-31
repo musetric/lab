@@ -72,6 +72,17 @@ def save_layer(path: Path, x: np.ndarray, rate: int, flac: bool) -> dict:
     )
 
 
+def environment() -> dict[str, str]:
+    return dict(
+        python=platform.python_version(),
+        numpy=np.__version__,
+        scipy=version("scipy"),
+        soundfile=sf.__version__,
+        libsndfile=sf.__libsndfile_version__,
+        torch=version("torch"),
+    )
+
+
 def save_results(
     output: Path,
     rate: int,
@@ -82,14 +93,7 @@ def save_results(
 ) -> dict:
     extension = ".flac" if flac else ".wav"
     result = dict(report)
-    result["environment"] = dict(
-        python=platform.python_version(),
-        numpy=np.__version__,
-        scipy=version("scipy"),
-        soundfile=sf.__version__,
-        libsndfile=sf.__libsndfile_version__,
-        torch=version("torch"),
-    )
+    result["environment"] = environment()
     if flac:
         for x in layers.values():
             if not np.array_equal(x * SCALE, np.rint(x * SCALE)):

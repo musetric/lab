@@ -17,7 +17,11 @@ from fnmatch import fnmatchcase
 from typing import TYPE_CHECKING
 from urllib.parse import quote, unquote, urlsplit
 
-from musetric_toolkit.stem_sources.locations import STEM_AUDIO, STEM_PROJECT
+from musetric_toolkit.stem_sources.locations import (
+    STEM_AUDIO,
+    STEM_PROJECT,
+    project_file,
+)
 from musetric_toolkit.stem_sources.output import emit
 
 if TYPE_CHECKING:
@@ -175,6 +179,7 @@ def parse(text: str) -> Robots:
 
 
 def read_sites(path: Path = SITES) -> list[Site]:
+    holds = "a row for each site that may be asked, with its hosts and terms"
     return [
         Site(
             **{
@@ -182,7 +187,7 @@ def read_sites(path: Path = SITES) -> list[Site]:
                 for key, value in line.items()
             }
         )
-        for line in json.loads(path.read_text(encoding="utf-8"))
+        for line in json.loads(project_file(path, holds).read_text(encoding="utf-8"))
     ]
 
 
@@ -355,9 +360,10 @@ def main() -> None:
         description=f"Say whether a program of ours may ask an address, without asking it. Every fetch of the repository goes through ask() of this file. It refuses a host without a line in {SITES.name}, where the date stands on which the terms of use were read and what they say of programs and of training; a host whose terms forbid either; an address that robots.txt disallows by RFC 9309; a host whose robots.txt says ai-train=no, shuts ClaudeBot, GPTBot or CCBot out of the whole site, or is refused to us. While robots.txt cannot be read for another reason, such as a failed connection, that error is raised and nothing else is asked of the host. It waits for the longer of the site's crawl delay and the pause of its line, for all our processes together, and checks every address that a site redirects to in the same way. A refusal ends the program. The robots.txt of each host is read once a day and kept with its date in {STORE.name} beside the data of the rounds."  # noqa: E501
     )
     parser.add_argument("url", nargs="+")
+    asked = parser.parse_args().url
     gate = Gate(read_sites(), STORE)
     refusals = 0
-    for url in parser.parse_args().url:
+    for url in asked:
         try:
             emit(f"open, {gate.check(url):g} s between requests: {url}")
         except Closed as refusal:

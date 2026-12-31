@@ -10,7 +10,8 @@ MINIMUM_REST = 0.12
 SPILL_REST = 0.35
 MAX_CHANNELS = 2
 GAIN_COLUMNS = 2
-DEFAULT_PROFILE = "b89597d9932e"
+DEFAULT_PROFILE = "576061002ec7396b"
+HUM_PROFILE = "9d6b6d362887e0e2"
 STEADY = {
     "profile": DEFAULT_PROFILE,
     "mute_frames": [],
@@ -28,7 +29,12 @@ DEFAULTS = {
     "leakage": {"preparation": None},
     "steady": STEADY,
     "floor": {"vocal": True},
-    "fixed_lines": {"profile": DEFAULT_PROFILE, "fit_hz": []},
+    "fixed_lines": {
+        "profile": HUM_PROFILE,
+        "fit_hz": [],
+        "refused_hz": [],
+        "highest_hz": None,
+    },
     "hum50": {},
     "bleed": {"vocal_rests_s": []},
     "combined": {**STEADY, "vocal_rests_s": []},
@@ -102,6 +108,16 @@ def check_steady(p: dict, seconds: float, nyquist: float) -> None:
         check_band(*coordinates(pair, (2,)), nyquist)
 
 
+def check_hum(p: dict, nyquist: float) -> None:
+    if not p["fit_hz"]:
+        raise ValueError("Provide fit_hz for fixed_lines")
+    highest = p["highest_hz"]
+    if highest is not None and not 0 <= number(highest) < nyquist:
+        raise ValueError("highest_hz lies outside the analysis range")
+    if p["profile"] != HUM_PROFILE and (p["refused_hz"] or highest is not None):
+        raise ValueError(f"Only {HUM_PROFILE} takes refused_hz and highest_hz")
+
+
 def settings(method: str, params: dict | None, seconds: float, rate: int) -> dict:
     if method not in DEFAULTS:
         raise ValueError(f"Unknown method {method}")
@@ -125,9 +141,9 @@ def settings(method: str, params: dict | None, seconds: float, rate: int) -> dic
 
 def check_ranges(method: str, p: dict, seconds: float, rate: int) -> None:
     nyquist = min(RATE, rate) / 2
-    if method == "fixed_lines" and not p["fit_hz"]:
-        raise ValueError("Provide fit_hz for fixed_lines")
-    for hz in p.get("fit_hz", []) + p.get("named_hz", []):
+    if method == "fixed_lines":
+        check_hum(p, nyquist)
+    for hz in p.get("fit_hz", []) + p.get("refused_hz", []) + p.get("named_hz", []):
         if not 0 < number(hz) < nyquist:
             raise ValueError("Frequency outside analysis range")
     if method in ("steady", "combined"):

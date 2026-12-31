@@ -92,10 +92,15 @@ def gains_between(voice: np.ndarray, left: np.ndarray) -> np.ndarray:
 
 
 def noise_in(folder: Path, stem: dict, voice: np.ndarray, ending: str = "") -> Noise:
-    of = json.loads((folder / "floor.json").read_text(encoding="utf-8"))["source"]
-    if of != stem:
-        raise SystemExit(f"{folder}: the noise is of {of}, not of {stem}")
     file, beside = (folder / f"taken-noise{ending}.flac", folder / f"gains{ending}.npz")
+    if (folder / "cut.json").exists():
+        file = folder / "taken.flac"
+        if not np.array_equal(read(folder / "as-it-was.flac"), voice):
+            raise SystemExit(f"{folder}: the noise is of another recording than {stem}")
+    else:
+        of = json.loads((folder / "floor.json").read_text(encoding="utf-8"))["source"]
+        if of != stem:
+            raise SystemExit(f"{folder}: the noise is of {of}, not of {stem}")
     taken = read(file)
     if taken.shape != voice.shape:
         raise SystemExit(f"{file}: {taken.shape} of noise for {voice.shape} of voice")
@@ -219,9 +224,9 @@ def main() -> None:
         "--noise",
         type=Path,
         help=(
-            "folder of the noise step: song/voice/ with "
-            "taken-noise.flac, floor.json and, where it has them, "
-            "gains.npz"
+            "folder of the noise step, song/voice/ in it: what "
+            "musetric-denoise-list writes, or taken-noise.flac, "
+            "floor.json and, where it has them, gains.npz"
         ),
     )
     parser.add_argument(

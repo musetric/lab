@@ -1,3 +1,8 @@
+import contextlib
+import io
+import json
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -7,6 +12,7 @@ import torch
 
 from musetric_toolkit.stem_sources import locations
 from musetric_toolkit.stem_sources.clean import irs, survey
+from musetric_toolkit.stem_sources.fetch import gate
 from musetric_toolkit.stem_sources.rounds import ccmixter
 from musetric_toolkit.stem_sources.sources import table
 
@@ -30,6 +36,38 @@ class TestSources(unittest.TestCase):
             self.assertEqual(locations.probe_for("configured"), "separate")
             self.assertEqual(locations.probe_for("ffmpeg.exe"), "ffprobe.exe")
             self.assertEqual(locations.probe_for("ffmpeg"), "ffprobe")
+
+    def test_settings_stop_when_asked_and_not_when_imported(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            with patch.object(locations, "STEM_PROJECT", Path(folder)):
+                settings = locations.catalog("clean", "bank", "the songs")
+            for asked in (
+                settings.check,
+                lambda: settings["motor_sounds"],
+                lambda: settings.numbered("song", 1, 2),
+            ):
+                with self.assertRaisesRegex(
+                    SystemExit, r"bank.settings.json is missing. It holds the songs"
+                ):
+                    asked()
+            settings.file.parent.mkdir(parents=True)
+            settings.file.write_text(json.dumps({"song_1": "a", "song_2": "b"}))
+            settings.check()
+            self.assertEqual(settings.numbered("song", 1, 2), ("a", "b"))
+            with self.assertRaisesRegex(SystemExit, "lacks motor_sounds"):
+                settings.__getitem__("motor_sounds")
+
+    def test_the_gate_answers_for_help_without_its_sites(self) -> None:
+        said = io.StringIO()
+        with (
+            patch.object(sys, "argv", ["gate", "--help"]),
+            contextlib.redirect_stdout(said),
+            self.assertRaises(SystemExit) as ended,
+        ):
+            gate.main()
+        self.assertEqual(ended.exception.code, 0)
+        with self.assertRaisesRegex(SystemExit, r"sites.json is missing"):
+            gate.read_sites(Path("nowhere/sites.json"))
 
     def test_round_references_are_hashable_after_loading(self) -> None:
         first = {"file": "source.zip", "entry": "main.wav"}
