@@ -11,8 +11,6 @@ def row(source: str | None, key: str | None, edits: dict | None = None) -> dict:
         noise_replays=[dict(trial_id="first"), dict(trial_id="second")],
         raw_rebuild=dict(
             trial_id="raw",
-            archive_name="takes.zip",
-            source_page="page",
             layers_after_manual=edits,
         ),
     )
@@ -29,6 +27,7 @@ class TestProcessed(unittest.TestCase):
             arguments(row("raw_rebuild", "raw", {"cleaned": {}}), archive),
             ["t1", "takes.zip", "--apply-edits"],
         )
+        self.assertEqual(arguments(row("raw_rebuild", "raw"), None), ["t1"])
 
     def test_a_cut_that_cannot_be_found_is_refused(self) -> None:
         for bad in (
@@ -39,8 +38,6 @@ class TestProcessed(unittest.TestCase):
         ):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 chosen(bad)
-        with self.assertRaisesRegex(ValueError, "--archive takes.zip"):
-            arguments(row("raw_rebuild", "raw"), None)
 
 
 if __name__ == "__main__":

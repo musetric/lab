@@ -23,8 +23,10 @@ recording, sample by sample. `joint_assessment.decision` says what the cut is
 good for: a refused voice stays as recorded.
 
 - `trial DATASET TRIAL_ID OUTPUT` makes any other cut of `noise_replays`.
-- Ten leads are cut from their raw takes. Pass the ZIP of the author, which
-  `raw_rebuild.source_page` links, as `--archive stems_raw.zip`.
+- Ten leads are cut from their raw takes, which the entries of
+  `raw_rebuild.inputs` name. A revision of the dataset without these takes needs
+  the ZIP of the author, which `raw_rebuild.source_page` links, as
+  `--archive stems_raw.zip`.
 - `leakage DATASET TRACK_ID` tells which seconds are free of the headphones.
 - `--device cuda` is the device of the archived cuts, and much faster.
 
