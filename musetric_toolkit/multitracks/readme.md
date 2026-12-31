@@ -7,9 +7,10 @@ the folder that `stem_sources`, `denoise_audio` and `stem_training` work in.
 
 ## Make a processed voice
 
-The dataset holds source recordings, annotations and parameters. It holds no
-sound that we processed. Every denoised voice is made here from its row in
-`metadata/processing.jsonl`:
+The dataset holds source recordings, stems prepared from them, annotations and
+parameters. It holds no sound that we cleaned. Some stems also hold sound that
+was computed, and `metadata/computed_stems.jsonl` lists them. Every denoised
+voice is made here from its row in `metadata/processing.jsonl`:
 
 ```bash
 python -m musetric_toolkit.multitracks.main_cli processed multitracks-dev t0099 cut-t0099 --flac24
@@ -103,23 +104,30 @@ musetric-stem-training --data project/tools/train verify
 
 The dataset also names noises and rooms that others have recorded, without
 their audio. A large run needs them when its recipe asks for reverb or for
-single noises. Download the files from the pages in
-`metadata/outside_noises.jsonl` and `metadata/outside_rooms.jsonl` into one
-folder, packed or unpacked, and add them to the project:
+single noises, and the noise lesson needs steady noises to learn from and to be
+tested with. Download the files from the pages in
+`metadata/outside_noises.jsonl`, `metadata/outside_rooms.jsonl` and
+`metadata/outside_steady_noises.jsonl` into one folder. A `.zip` can stay packed.
+Unpack a `.7z`, for example with 7-Zip. In a `.parquet`, `file` names a column
+and the `speaker_id` of a row: write the bytes of the sound in that cell to a
+`.wav` file. Then add them to the project:
 
 ```sh
 musetric-multitracks outside multitracks-dev project downloads
 ```
 
 It looks for each file by its name, compares its `sha256`, and copies it to
-`audio/outside`. The rooms are prepared as the dataset tells, and each must
-match its `samples_sha256`. The lists are `recorded_noises.json` and
-`recorded_rooms.json`. What is not in the folder is left out of them and named
-in `outside_missing.json`. Run it again after another download.
-
-The noise lesson does not read these two lists. It takes its noises from
-`rounds/steady_noises.json`, where all the noises of the dataset teach.
-`check_loudness` needs noises that test, so add some of your own to `pieces`.
+`audio/outside`. A sound that is not found by its name is looked for by its
+hash, so an unpacked one can have any name. A row with `take_channels` has no
+hash of the whole file: keep the name of the original there. The command cuts the
+passage out of it and compares `samples_sha256`. The rooms are prepared as the
+dataset tells, and each must match its `samples_sha256` too. The lists are
+`recorded_noises.json` and `recorded_rooms.json`. The steady noises go into
+`rounds/steady_noises.json`,
+beside those of the dataset, which all teach. `licensed_recordings.json` names
+the licence of each recording whose author has no row in `authors.json`. What is
+not in the folder is left out and named in `outside_missing.json`. Run it again
+after another download, and before the list of the noise lesson.
 
 To list what the noise lesson learns from and is tested with:
 

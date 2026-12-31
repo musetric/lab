@@ -35,7 +35,7 @@ lesson needs the next three too.
 | `held_seconds.json` D | `[{"voice", "from", "to", "reason"}]`, seconds of a voice that are not learned |
 | `never_noise.json` D | `[{"song", "track", "file", "pieces": [[from, to]], "why"}]`, sounds of a singer that must not be taught as noise |
 | `never_clean.json` D | `[{"files": pattern, "known_as": pattern, "why"}]`, recordings that never count as clean |
-| `licensed_recordings.json` | `[{"sha256", "person", "licence", "page"}]`, noises and test takes whose makers have no entry in `authors.json` and stand by an open licence. `licensed.py` writes it |
+| `licensed_recordings.json` | `[{"sha256", "person", "licence", "page"}]`, noises and test takes whose makers have no entry in `authors.json` and stand by an open licence. `licensed.py` writes it, and `musetric-multitracks outside` for the noises that it adds |
 
 ## The noise lesson
 
@@ -97,10 +97,10 @@ stops when it is missing and says which.
 
 | File | Keys |
 | --- | --- |
-| `held_seconds` D | `over the quarter`: `{voice: "stays" or "goes"}`. A voice of which more than a quarter is held is refused until this says what becomes of it. From the dataset it comes without an answer |
+| `held_seconds` D | `over the quarter`: `{voice: "stays" or "goes"}`. A voice of which more than a quarter is held is refused until this says what becomes of it. From the dataset come the answers that it has |
 | `second_guard` | `named, and yet free to learn`: `{record: [name]}`, makers named by a guarded record who may be learned from. Without the file nobody is excepted |
 | `check` | `learned` and `placed`: songs that are checked beside those nobody learned |
-| `check_loudness` | `long held`: recordings with long notes. `of the opera`: how the names of one group begin, for a row of its own |
+| `check_loudness` D | `long held`: recordings with long notes. `of the opera`: how the names of one group begin, for a row of its own. From the dataset both come empty: the group has no row, and long notes are looked for in the recordings named after an instrument alone |
 | `moved_copies` | `accounts of others`: names in a file that say a guest played it. `single_tracks.py` reads it too |
 | `leads_for_effects` | `tail seen`: `{song: reason}`, leads that are not dry though no measure tells |
 | `noisy_voices` | `taken back`: `{song: {role: reason}}`, measures that a closer look found wrong |

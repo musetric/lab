@@ -3,24 +3,33 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import json
 import logging
 import zipfile
 from collections import defaultdict
+from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
-import h5py
 import numpy as np
 import soundfile as sf
 from scipy.io import loadmat, wavfile
 
-from musetric_toolkit.multitracks.project import TRAIN, written
-from musetric_toolkit.multitracks.project_tables import table
+from musetric_toolkit.denoise_audio.audio_io import digest
+from musetric_toolkit.multitracks.project import ROUNDS, TRAIN, written
+from musetric_toolkit.multitracks.project_tables import (
+    LEARNING,
+    NOISE,
+    SEPARATION,
+    table,
+)
+from musetric_toolkit.stem_sources.fetch.authors import entries, load, plain
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
 FOLDER, PEAK = (Path("outside"), 0.9)
+UNPACKED = (".wav", ".flac")
 
 
 class NotThereError(Exception):
@@ -37,6 +46,7 @@ class Downloads:
                 self.named[path.name].append(path)
         self.opened: dict[tuple[str, ...], list[zipfile.ZipFile]] = {}
         self.last: tuple[str, bytes] = ("", b"")
+        self.hashes: dict[tuple[str, int, int], dict[str, Path]] = {}
 
     def on_disk(self, name: str) -> list[Path]:
         wanted = PurePosixPath(name).parts[::-1]
@@ -66,27 +76,70 @@ class Downloads:
             if name in archive.namelist():
                 yield io.BytesIO(archive.read(name))
 
-    def read(self, row: dict, file: str, sha256: str) -> bytes:
-        if self.last[0] == sha256:
-            return self.last[1]
+    def first(
+        self, row: dict, file: str, take: Callable[[Path | io.BytesIO], bytes | None]
+    ) -> bytes:
         why = "not found"
         archives = tuple(
             name for name in (row["archive"], row.get("inner_archive")) if name
         )
         for found in self.copies(file, archives):
-            data = found.read_bytes() if isinstance(found, Path) else found.getvalue()
-            if hashlib.sha256(data).hexdigest() == sha256:
-                self.last = (sha256, data)
+            if (data := take(found)) is not None:
                 return data
             why = "another file has its name"
         raise NotThereError(
             page=row["page"], archive=row["archive"], file=file, why=why
         )
 
+    def read(self, row: dict, file: str, sha256: str) -> bytes:
+        def pinned(found: Path | io.BytesIO) -> bytes | None:
+            data = found.read_bytes() if isinstance(found, Path) else found.getvalue()
+            return data if hashlib.sha256(data).hexdigest() == sha256 else None
+
+        if self.last[0] != sha256:
+            try:
+                data = self.first(row, file, pinned)
+            except NotThereError:
+                if (found := self.by_hash(row, file, sha256)) is None:
+                    raise
+                data = found.read_bytes()
+            self.last = (sha256, data)
+        return self.last[1]
+
+    def by_hash(self, row: dict, file: str, sha256: str) -> Path | None:
+        if "channels" not in row:
+            return None
+        suffix = PurePosixPath(file).suffix.lower()
+        form = (row["sample_rate"], row["channels"])
+        if (suffix, *form) not in self.hashes:
+            self.hashes[suffix, *form] = {
+                digest(path): path
+                for paths in self.named.values()
+                for path in paths
+                if path.suffix.lower() in ((suffix,) if suffix else UNPACKED)
+                and form_of(path) == form
+            }
+        return self.hashes[suffix, *form].get(sha256)
+
+
+def form_of(path: Path) -> tuple[int, int] | None:
+    try:
+        told = sf.info(path)
+    except sf.LibsndfileError:
+        return None
+    return told.samplerate, told.channels
+
 
 def measured(row: dict, file: str, data: bytes) -> np.ndarray:
     kind = PurePosixPath(file).suffix.lower()
     if kind == ".sofa":
+        try:
+            import h5py  # noqa: PLC0415
+        except ImportError as error:
+            raise SystemExit(
+                f"{file} is an HDF5 file, and this environment has no h5py to read "
+                "it. Run `uv sync` and then this command again"
+            ) from error
         with h5py.File(io.BytesIO(data)) as held:
             wave = held[row["variable"]][row["measurement"]]
     elif kind == ".mat":
@@ -168,20 +221,101 @@ def room(row: dict, downloads: Downloads, audio: Path) -> dict:
     }
 
 
+def passage(row: dict, found: Path | io.BytesIO) -> bytes | None:
+    try:
+        file = sf.SoundFile(found)
+    except sf.LibsndfileError:
+        return None
+    with file:
+        rate = file.samplerate
+        start, size = (
+            int(row["start_s"] * rate),
+            int((row["end_s"] - row["start_s"]) * rate),
+        )
+        if start + size > file.frames or max(row["take_channels"]) >= file.channels:
+            return None
+        file.seek(start)
+        wave = file.read(size, dtype="float32", always_2d=True)
+    wave = np.ascontiguousarray(wave[:, row["take_channels"]], dtype="<f4")
+    if hashlib.sha256(wave.tobytes()).hexdigest() != row["samples_sha256"]:
+        return None
+    made = io.BytesIO()
+    wavfile.write(made, rate, wave)
+    return made.getvalue()
+
+
+def steady(row: dict, downloads: Downloads, audio: Path) -> dict:
+    suffix, start, end = (
+        PurePosixPath(row["file"]).suffix,
+        row["start_s"],
+        row["end_s"],
+    )
+    if row["take_channels"] is None:
+        data = downloads.read(row, row["file"], row["sha256"])
+    else:
+        data = downloads.first(row, row["file"], partial(passage, row))
+        suffix, start, end = (".wav", 0.0, round(end - start, 2))
+    place = FOLDER / "steady_noises" / f"{row['id']}{suffix}"
+    (audio / place).write_bytes(data)
+    return {
+        "noise": row["noise"],
+        "file": place.as_posix(),
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "person": row["author"],
+        "from": start,
+        "to": end,
+        "half": row["side"],
+        "kind": row["kind"],
+        "thing": row["sound"],
+        "top_hz": row["top_hz"],
+        "holes": row["holes"],
+        "licence": credit(row)["licence"],
+        "page": row["source_page"],
+    }
+
+
+def add_steady(project: Path, rows: list[dict]) -> None:
+    path = project / ROUNDS / "steady_noises.json"
+    held = json.loads(path.read_text(encoding="utf-8"))
+    begins = FOLDER.as_posix() + "/"
+    own = [row for row in held["pieces"] if not row["file"].startswith(begins)]
+    written(path, {**held, "pieces": own + rows})
+    known = entries(load(project / TRAIN / "authors.json"))
+    path = project / TRAIN / "licensed_recordings.json"
+    register = {row["sha256"]: row for row in load(path)} if path.is_file() else {}
+    register |= {
+        row["sha256"]: {
+            key: row[key] for key in ("sha256", "person", "licence", "page")
+        }
+        for row in rows
+        if row["half"] == LEARNING and plain(row["person"]) not in known
+    }
+    written(path, list(register.values()))
+
+
 def outside(root: Path, project: Path, folder: Path) -> list[dict]:
     if not (project / TRAIN).is_dir():
         raise ValueError(f"{project} is not a project: no {TRAIN.as_posix()}")
     downloads, missing = (Downloads(folder), [])
-    for name, make in (("noises", noise), ("rooms", room)):
+    for name, make, experiment in (
+        ("noises", noise, SEPARATION),
+        ("rooms", room, SEPARATION),
+        ("steady_noises", steady, NOISE),
+    ):
         (project / "audio" / FOLDER / name).mkdir(parents=True, exist_ok=True)
         rows = []
         for row in table(root, f"outside_{name}"):
+            if row["experiment"] != experiment:
+                continue
             try:
                 rows.append(make(row, downloads, project / "audio"))
             except NotThereError as told:
                 missing.append({"id": row["id"], **told.told})
-        written(project / TRAIN / f"recorded_{name}.json", rows)
-        logging.info("recorded_%s.json: %d", name, len(rows))
+        if make is steady:
+            add_steady(project, rows)
+        else:
+            written(project / TRAIN / f"recorded_{name}.json", rows)
+        logging.info("%s from outside: %d", name, len(rows))
     written(project / TRAIN / "outside_missing.json", missing)
     return missing
 
