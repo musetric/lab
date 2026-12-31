@@ -9,8 +9,9 @@ For a selection from `noise_replays`, run
 `python -m musetric_toolkit.multitracks.main_cli trial DATASET TRIAL OUTPUT --require-exact`.
 For a selection from `raw_rebuild`, run
 `python -m musetric_toolkit.multitracks.main_cli raw DATASET TRACK ARCHIVE OUTPUT`.
-Add `--apply-edits` for the edited stage. This checks the input PCM
-and both resulting layers. An estimated headphone signal can differ
+Add `--apply-edits` for the edited stage. The receipt compares the input
+PCM and both resulting layers with the archive, and with `--require-exact`
+a difference stops the command. An estimated headphone signal can differ
 from the archived monitor. Use the matching monitor and explicit
 `--apply-rounding` only where the record supplies a verified correction
 for CPU computation differences. This step precedes any manual edits.
