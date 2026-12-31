@@ -64,6 +64,29 @@ def log_entries(book: AnswerBook) -> dict:
     return changes
 
 
+def comment_lines(notes: list, item: dict) -> Iterator[str]:
+    fields = {q["id"]: q["text"] for q in item["questions"]}
+    parts = {part["file"]: part["name"] for part in item["parts"]}
+    for note in notes:
+        title = fields.get(note["question"], "Track" if parts else "Item")
+        yield " · ".join([title, *note["labels"], note["text"]])
+        for marker in note["markers"]:
+            labels = []
+            if timing := marker["time"]:
+                rate = item["bounds"]["rate"]
+                labels.append(f"{timing['start'] / rate:.3f} s")
+                if timing["end"] is not None:
+                    labels.append(f"{timing['end'] / rate:.3f} s")
+            if mix := marker["mix"]:
+                layers = mix["layers"]
+                labels.extend(parts[key] for key in layers)
+                if not layers:
+                    labels.append("Muted")
+                if mix["version"] and mix["version"] not in layers:
+                    labels.append(parts[mix["version"]])
+            yield "    " + " · ".join(labels)
+
+
 def round_rows(name: str, plan: dict, previous: dict) -> Iterator[str]:
     book = AnswerBook(Path(plan["answers"]))
     meta = json.loads(Path(plan["meta"]).read_bytes())
@@ -80,7 +103,16 @@ def round_rows(name: str, plan: dict, previous: dict) -> Iterator[str]:
             label = f'<a href="{link}">{label}</a>'
             if destination != name:
                 label += " · earlier version"
-        value = escape(book.answers.get(key, "[removed]"))
+        value = book.answers.get(key, "[removed]")
+        if (
+            binding
+            and destination == name
+            and binding["kind"] == "comments"
+            and key in book.answers
+        ):
+            item = next(i for i in meta["items"] if i["id"] == binding["item"])
+            value = "\n".join(comment_lines(json.loads(value), item))
+        value = escape(value)
         history = changes.get(key, [])
         details = escape("\n".join(history))
         yield (

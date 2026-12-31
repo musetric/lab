@@ -69,6 +69,14 @@ def fields(meta: dict) -> dict:
     result = {}
     for item in meta["items"]:
         track_fields(item, meta, result)
+        if "bounds" in item:
+            result["comments:" + item["id"]] = dict(
+                item=item["id"],
+                question=None,
+                kind="comments",
+                prompt="Comments",
+                starts_s=item["starts_s"],
+            )
         for question in item.get("questions", []):
             if "field" in question:
                 result[question["id"]] = {

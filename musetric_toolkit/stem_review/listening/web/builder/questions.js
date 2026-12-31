@@ -73,11 +73,6 @@ export class Questions extends SharedQuestions {
   row(itemId, field, n, seek) {
     const parts = [{ pid: field.id, label: '', optional: false }];
     const controls = el('div', { class: 'qc' }, [this.control(field)]);
-    if (field.comment) {
-      const pid = field.id + '.note';
-      parts.push({ pid, label: 'comment', optional: true });
-      controls.append(this.textField(pid, { label: 'Comment', optional: true, lines: 2 }));
-    }
     const number = el('div', { class: 'qn', text: n + '.' });
     this.add({ item: itemId, qid: field.id, text: field.text, optional: field.optional, n, number, parts });
     let repeat;
@@ -93,7 +88,7 @@ export class Questions extends SharedQuestions {
       player.isolate(field.track);
       focus.blur();
     }));
-    return [number, el('div', { class: 'qt' }, [
+    return [number, el('div', { class: 'qt', 'data-field': field.id }, [
       rich(field.text), focus, field.optional && el('span', { class: 'opt', text: ' · optional' }),
       this.jumps(field.at, seek), repeat, field.help && el('div', { class: 'qmore' }, rich(field.help))
     ]), controls];

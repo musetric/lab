@@ -40,13 +40,27 @@ for an explicit full review.
   `boost_db` raises it in solo. A difference can include useful sound.
 - Give each field an `id`, `label` and `kind`. Supply `options` for `choice`,
   `multi` and `events`, `min` and `max` for `rating` and `number`, and optional
-  `lines` and `placeholder` for `text`. Add `help`, `tab`, `optional`, `comment`
+  `lines` and `placeholder` for `text`. Add `help`, `tab`, `optional`
   or jump times in `at` in absolute seconds. Set `track` to a track ID or
   `*` for each track (each candidate in difference mode).
 - Two jump times also offer a loop. Drag its handles or use the arrow
   keys. Use `Add loop range` for an interval and `Add point` for a single
   frame position. Mark repeated sounds separately. A point has no end.
   `No events` records an explicit empty list. Missing answers are null.
+
+Use `+ Comment` for the item or `+` beside a question. Each accepts multiple
+comments. They start without markers and never count as required answers.
+In a comment, add labels separated by commas. Use `+ Time` for the current
+point or active loop, `+ Mix` for what you hear or `+ Both` for a pair.
+Repeat for each occurrence. Select a marker to return to it on pause.
+A time restores the spectrogram view. A mix restores the layers, version
+and listening levels. Use `×` to remove either part and `Undo` to recover it.
+
+Exported `comments` link to a question by ID or to the item with a null
+question. Each marker has a nullable `time` and `mix`. Time positions and
+view bounds are absolute frames at the window rate, with exclusive ends.
+Resolve mix keys against `parts`. Older single notes remain in the answer's
+`comment` field until edited in the list.
 
 Answers and edits stay in `answers.json` and `answers.log.jsonl`.
 Export reads the saved revision, including partial items, source digests,

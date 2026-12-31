@@ -68,9 +68,9 @@ function slideControl() {
   const slider = el('input', { type: 'range', min: '0', max: String(MOST_DB), step: '1', 'aria-label': 'Loudness' });
   const show = () => { shown.textContent = '+' + db + ' dB'; };
   slider.value = String(db);
-  slider.addEventListener('input', () => {
+  slider.addEventListener('input', (event) => {
     db = Number(slider.value);
-    keep(COOKIE, db);
+    if (event.isTrusted) keep(COOKIE, db);
     after?.gain.setTargetAtTime(afterLimiter(db), context.currentTime, TURN_SECONDS);
     if (woken) {
       boost.gain.cancelScheduledValues(context.currentTime);
@@ -85,9 +85,9 @@ function slideControl() {
 
 function quietControl() {
   const tick = el('input', { type: 'checkbox', checked: lifts });
-  tick.addEventListener('change', () => {
+  tick.addEventListener('change', (event) => {
     lifts = tick.checked;
-    keep(QUIET_COOKIE, lifts ? 1 : 0);
+    if (event.isTrusted) keep(QUIET_COOKIE, lifts ? 1 : 0);
     if (quiet) quiet.parameters.get('lift').value = lifts ? QUIET_LIFT_DB : 0;
     tick.blur();
   });
