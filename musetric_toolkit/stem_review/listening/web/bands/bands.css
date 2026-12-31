@@ -1,0 +1,12 @@
+#items .question > .purpose { color: var(--muted); font-size: 16px; font-weight: 400; margin-bottom: 10px; }
+#items .question > p.asked { margin-bottom: 2px; }
+#items .places { border-left: 3px solid var(--solo); padding: 4px 0 4px 16px; margin: 10px 0 4px; }
+#items .places .press { font-size: 19px; padding: 12px 22px; background: var(--solo); border-color: var(--solo); color: #1c1503; font-weight: 600; }
+#items .places .list { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; min-height: 36px; }
+#items .places .place { display: inline-flex; }
+#items .places .place button { font-size: 16px; padding: 5px 11px; }
+#items .places .place button:first-child { border-radius: 6px 0 0 6px; }
+#items .places .place button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+#items .places .none { color: var(--muted); font-size: 16px; }
+#items .line .marked { height: 100%; opacity: 0.75; background: var(--solo); }
+#items .stop { color: var(--muted); font-size: 16px; margin-top: 14px; }

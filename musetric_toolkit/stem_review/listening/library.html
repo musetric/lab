@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Listening rounds · Musetric</title>
+<style>
+body { margin: auto; padding: 1rem 4vw 3rem; max-width: 72rem; font: 1rem/1.5 system-ui, sans-serif; color:#202f34; background:#f6f8f9 }
+h1 { font-weight:600; line-height:1.15; margin:.55em 0 }
+a { color:#00635e; text-underline-offset:.15em; overflow-wrap:anywhere }
+nav { display:flex; flex-wrap:wrap; gap:.35rem; margin: .6rem 0 1rem }
+nav a { display:block; padding:.4rem .7rem; background:white; border:1px solid #cbd9db; border-radius:.45rem; text-decoration:none }
+nav a:hover,nav a:focus-visible { background:#e4f4ee }
+nav.primary a { background:#075850; color:white; padding:.6rem 1rem }
+section { position:sticky; top:0; display:flex; align-items:center; gap:1rem; background:#f6f8f9; padding:1rem 0 }
+input { width: min(42rem,80%); padding: .55em; border:1px solid #668583; font:inherit; border-radius:.4rem }
+article { margin-bottom:.5rem; padding:.9rem 1.2rem; border:1px solid #dee6e6; border-radius:.5rem; background:white }
+article div,summary,output { font-size:.9rem; color:#456467 }
+p,pre { overflow-wrap:anywhere; white-space:pre-wrap; margin:.4rem 0 }
+pre { max-height:18rem; overflow:auto }
+summary { cursor:pointer }
+</style>
+</head>
+<body>
+<h1>Listening rounds</h1>
+<nav class="primary" id="pinned"></nav>
+<details><summary>All rounds</summary><nav id="rounds">{{ROUND_LINKS}}</nav></details>
+<section><input type="search" id="query" aria-label="Search answers" placeholder="Find a comment, time, item or earlier edit"><output id="count"></output></section>
+<main>{{ANSWER_ROWS}}</main>
+<script>
+const pinned = document.getElementById('pinned');
+const rounds = document.getElementById('rounds');
+for (const item of [...rounds.children].slice(0, 5)) pinned.append(item);
+const field = document.getElementById('query');
+const count = document.getElementById('count');
+const entries = [...document.querySelectorAll('article')].map(row => [row, row.textContent.toLowerCase()]);
+function search() {
+  const words = field.value.toLowerCase().split(/\s+/);
+  let shown = 0;
+  for (const [row, text] of entries) {
+    row.hidden = !words.every(word => text.includes(word));
+    if (!row.hidden) shown++;
+  }
+  count.textContent = shown + ' / ' + entries.length;
+}
+field.addEventListener('input', search);
+search();
+</script>
+</body>
+</html>

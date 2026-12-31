@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listening</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="listen.css">
+<script type="module" src="listen.js"></script>
+</head>
+<body>
+<div class="body">
+  <aside class="side">
+    <div id="loudness"></div>
+    <nav id="nav" aria-label="Items"></nav>
+    <div class="state">
+      <span id="total" class="total"></span>
+      <span id="saved" class="saved" aria-live="polite">loading answers…</span>
+      <button type="button" id="export" class="btn">Show the answers</button>
+      <span id="warn" class="warn" hidden></span>
+    </div>
+  </aside>
+  <main id="panel"></main>
+</div>
+<div id="summary" class="overlay" hidden>
+  <div class="sheet" role="dialog" aria-label="Answers">
+    <div class="sheet-head">
+      <b>Answers</b>
+      <span id="summaryHint"></span>
+      <button type="button" id="summaryClose" class="btn">Close <kbd>Esc</kbd></button>
+    </div>
+    <textarea id="summaryText" readonly spellcheck="false" aria-label="Answers as text"></textarea>
+  </div>
+</div>
+</body>
+</html>

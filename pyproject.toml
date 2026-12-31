@@ -30,6 +30,7 @@ dependencies = [
 
 [project.scripts]
 musetric-stem-training = "musetric_toolkit.stem_training.main_cli:main_cli"
+musetric-listening = "musetric_toolkit.stem_review.listening.main_cli:main_cli"
 musetric-stem-review = "musetric_toolkit.stem_review.main_cli:main_cli"
 musetric-denoise = "musetric_toolkit.denoise_audio.main_cli:main_cli"
 musetric-multitracks = "musetric_toolkit.multitracks.main_cli:main_cli"

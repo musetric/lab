@@ -1,0 +1,14 @@
+@import url("listen-passages.css");
+
+.short .note-list .nav-item { grid-template: auto / auto auto minmax(0, 1fr) auto; column-gap: 6px; align-items: baseline; padding: 5px 6px; }
+.short .note-list .nav-item > .dot { align-self: center; }
+.note-list .song-title { grid-area: 1 / 3 / 2 / 4; text-align: left; }
+.note-list .nav-item > .cnt { grid-area: 1 / 4 / 2 / 5; }
+.note-list .tag { padding: 1px 4px; font-size: 10px; }
+.note .over.noises { grid-column: 1 / -1; min-height: 24px; padding: 5px 0 0 22px; border-top: 1px solid var(--line); }
+.short .note .trow.noise:nth-child(n) { border-top: 0; }
+.passage.note .trow.noise.wide .tnote { grid-area: 2 / 2 / 3 / 6; margin-top: 3px; }
+@media (max-height: 600px) {
+  .short .note-list .nav-item { padding: 2px 5px; }
+  .note .over.noises { padding-top: 3px; }
+}

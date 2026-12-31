@@ -1,0 +1,12 @@
+@import url("listen-layers.css");
+@import url("said-last-time.css");
+
+.about { flex: none; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 12.5px; line-height: 1.35; }
+.about p { margin: 0; }
+#nav { gap: 1px; }
+nav > .nav-hint { white-space: pre-line; }
+nav > .nav-item { padding: 2px 5px; }
+nav > .nav-item > .nid { font-family: inherit; font-size: 13px; }
+.nav-item:has(.if-you-like) .cnt, .if-you-like > .head .prog { display: none; }
+.short .layered > .tracks:has(.trow:nth-child(6)) { display: block; }
+.layered > .tracks > .trow:nth-child(7):last-child[hidden] { display: grid !important; visibility: hidden; }
