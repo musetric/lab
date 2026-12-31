@@ -10,6 +10,20 @@ the lab has no issues of its own.
 The [data package](musetric_toolkit/data/readme.md) checks a local dataset
 without installing the model stack. Both packages share the workspace lock.
 
+## A separation network of our own
+
+[musetric/musetric#2485](https://github.com/musetric/musetric/issues/2485) says
+why Musetric wants a network of its own, which stems it splits a song into and
+where the work stands. The tools:
+
+| Step | Tools |
+| --- | --- |
+| Make every cleaned voice again from the public [dataset](https://huggingface.co/datasets/musetric/multitracks-dev), and turn the dataset into a training project | [multitracks](musetric_toolkit/multitracks/readme.md) |
+| Take out noise, hum and the sound of headphones | [denoise_audio](musetric_toolkit/denoise_audio/readme.md) |
+| Find, read and compare source recordings | [stem_sources](musetric_toolkit/stem_sources/readme.md) |
+| Let a person listen and mark | [stem_review](musetric_toolkit/stem_review/readme.md) |
+| Train the noise network and the large one from random weights, and test them | [stem_training](musetric_toolkit/stem_training/readme.md) |
+
 ## Model installation
 
 - An NVIDIA GPU on Linux or Windows on x86_64; torch is the CUDA 13.2 build of
