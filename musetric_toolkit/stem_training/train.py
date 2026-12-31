@@ -812,6 +812,12 @@ def noise_rows(plan: Plan) -> list[dict]:
     return rows
 
 
+def rooms_of(plan: Plan, recipe: Recipe) -> list[dict]:
+    effects = plan.effects if plan.plain else recipe.effect
+    washed = 0 if plan.plain else recipe.washed
+    return recorded_rooms("learning") if (effects and recipe.reverbs) or washed else []
+
+
 def refuse_recorded(plan: Plan, rows: list[dict]) -> None:
     people = People(plan)
     refuse({row["place"]: people.against(row["author"].split("; ")) for row in rows})
@@ -2057,7 +2063,7 @@ def examples_of(plan: Plan, device: torch.device) -> tuple[Examples, list[str]]:
             "alone: name them with --noise-bank"
         )
     recorded = pure_noises(noise_rows(plan), DATA, DECODED) if recipe.noise else None
-    rooms = recorded_rooms("learning")
+    rooms = rooms_of(plan, recipe)
     refuse_recorded(plan, rooms)
     if plan.listed:
         tuned, moved, passages, left = only_of(songs, tuned, moved, passages)

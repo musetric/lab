@@ -119,6 +119,10 @@ def tell() -> None:
     def fault(row: dict, sound: str) -> str:
         return review.fault_of(row, [sound], True)
 
+    def rooms(**told: float) -> int:
+        plan = train.plan_from({**PLAN, **told})
+        return len(train.rooms_of(plan, train.replace(train.Recipe(), **plan.recipe)))
+
     def shut(plan: dict, name: str) -> list[str]:
         return train.People(train.plan_from(plan)).against([name])
 
@@ -160,6 +164,12 @@ def tell() -> None:
         "registered": registered,
         "registered, forbids": lambda: registered(person="Shut One"),
         "registered, not open": lambda: registered(licence="CC BY-NC 4.0"),
+        "no room is laid": rooms,
+        "an effect is laid": lambda: rooms(effects=0.5),
+        "the songs are changed": lambda: rooms(plain=False),
+        "nothing is laid on the changed songs": lambda: rooms(
+            plain=False, recipe={"effect": 0.0}
+        ),
         "stays": lambda: held("a01.dry_lead"),
         "goes": lambda: held("a02.dry_lead"),
         "nobody said": lambda: held("a03.dry_lead"),
@@ -268,6 +278,11 @@ class ListTests(unittest.TestCase):
         self.assertEqual(self.told["stays"], '""')
         self.assertIn("50% of its singing is held", self.told["goes"])
         self.refused("nobody said", "a03.dry_lead", "held_seconds.settings.json")
+
+    def test_the_list_of_rooms_is_asked_for_where_a_room_is_laid(self) -> None:
+        self.let_in("no room is laid", "nothing is laid on the changed songs")
+        for name in ("an effect is laid", "the songs are changed"):
+            self.refused(name, "recorded_rooms.json is missing")
 
     def test_a_plan_is_read_with_the_rule_for_held_authors_it_was_made_by(self) -> None:
         self.assertEqual(self.told["old short plan"], "[]")

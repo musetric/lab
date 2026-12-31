@@ -1,8 +1,32 @@
 # Stem diagnostics
 
-Use these Python functions for review. They leave labels, permissions and
-training plans unchanged. Use finite floating-point audio at 44100 Hz.
+Use these programs and functions for review. They leave labels, permissions
+and training plans unchanged. Use finite floating-point audio at 44100 Hz.
 Confirm suspicions by listening and inspecting the source tracks.
+
+## Look at the labels before a long run
+
+Three programs read the [lists of the project](../lists.md) and take the
+judges from `label_looks.settings.json`. They write beside the runs and
+change no label.
+
+```sh
+python -m musetric_toolkit.stem_training.diagnostics.withheld parts --parts 3 --of-each 1
+python -m musetric_toolkit.stem_training.diagnostics.label_looks songs
+python -m musetric_toolkit.stem_training.diagnostics.label_looks list --strangers
+```
+
+1. `withheld` draws the songs of networks that each miss other singers.
+   With `--laid` some songs get a foreign voice into their band, so that
+   the number of found mistakes can be known. Train a short run on each part.
+2. `label_looks songs` keeps what the judges say of every song. `voices`,
+   `solos` and `rooms` do the same with voices, solos and effects laid by
+   us, and `share` tells how many of those were found.
+3. `label_looks list` names the places where the judges and the labels
+   disagree. `--strangers` lets a judge speak only of songs it has not
+   learned. `laid` reads the mistakes of `withheld --laid`.
+4. `places_to_hear` names the places of a listening page that are worth an
+   ear, and quiet stretches for controls.
 
 ## Check a cleaned voice
 
