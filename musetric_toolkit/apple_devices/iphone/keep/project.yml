@@ -1,0 +1,25 @@
+name: PhoneKeep
+options:
+  bundleIdPrefix: ${BUNDLE_PREFIX}
+targets:
+  PhoneKeepUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - Tests
+      - ${RUNNER}
+    settings:
+      DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
+      CODE_SIGN_STYLE: Automatic
+      GENERATE_INFOPLIST_FILE: YES
+      SWIFT_VERSION: "5.0"
+      SWIFT_OBJC_BRIDGING_HEADER: ${SOURCE}/Tests/Bridging.h
+schemes:
+  PhoneKeepUITests:
+    build:
+      targets:
+        PhoneKeepUITests: [test]
+    test:
+      targets: [PhoneKeepUITests]
+      captureScreenshotsAutomatically: false
