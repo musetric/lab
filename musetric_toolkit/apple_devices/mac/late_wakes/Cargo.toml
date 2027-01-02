@@ -1,0 +1,13 @@
+[package]
+name = "late-wakes"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+name = "latewake"
+crate-type = ["cdylib"]
+
+[profile.release]
+panic = "abort"

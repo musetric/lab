@@ -1,0 +1,18 @@
+name: Interrupter
+options:
+  bundleIdPrefix: ${BUNDLE_PREFIX}
+targets:
+  Interrupter:
+    type: application
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - Sources
+      - path: ${OUT}/bench-ring.caf
+        buildPhase: resources
+    settings:
+      INFOPLIST_FILE: ${SOURCE}/Sources/Info.plist
+      DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
+      CODE_SIGN_STYLE: Automatic
+      SWIFT_VERSION: "5.0"
+      TARGETED_DEVICE_FAMILY: "1"

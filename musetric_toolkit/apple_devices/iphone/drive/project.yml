@@ -1,0 +1,25 @@
+name: PhoneDrive
+options:
+  bundleIdPrefix: ${BUNDLE_PREFIX}
+targets:
+  PhoneDriveUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - Tests
+      - ${RUNNER}
+    settings:
+      DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
+      CODE_SIGN_STYLE: Automatic
+      GENERATE_INFOPLIST_FILE: YES
+      SWIFT_VERSION: "5.0"
+      SWIFT_OBJC_BRIDGING_HEADER: ${RUNNER}/Catch.h
+schemes:
+  PhoneDriveUITests:
+    build:
+      targets:
+        PhoneDriveUITests: [test]
+    test:
+      targets: [PhoneDriveUITests]
+      captureScreenshotsAutomatically: false

@@ -1,0 +1,23 @@
+name: PhoneCheck
+options:
+  bundleIdPrefix: ${BUNDLE_PREFIX}
+targets:
+  PhoneCheckUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - Tests
+    settings:
+      DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
+      CODE_SIGN_STYLE: Automatic
+      GENERATE_INFOPLIST_FILE: YES
+      SWIFT_VERSION: "5.0"
+schemes:
+  PhoneCheckUITests:
+    build:
+      targets:
+        PhoneCheckUITests: [test]
+    test:
+      targets: [PhoneCheckUITests]
+      captureScreenshotsAutomatically: false

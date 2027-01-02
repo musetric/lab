@@ -25,6 +25,7 @@
 - `musetric_toolkit/chords_audio`: chord detection and recognition.
 - `musetric_toolkit/pitch_audio`: the reference pitch track the Musetric pitch bench scores against (RMVPE, CREPE, SwiftF0 and FCPE combined).
 - `musetric_toolkit/pitch_zoo`: pitch models, ground truth and the metrics of the bench that check that reference (`musetric-pitch-zoo`).
+- `musetric_toolkit/apple_devices`: tools that drive a Mac and a USB iPhone for checks and measurements: UI automation, Web Inspector, sound devices, late wakes.
 - `musetric_toolkit/common`: shared utilities (logging, paths, env, model files).
 - `scripts/`: dev tooling (lint checks); `scripts/onnx/`: the ONNX export of each model, one directory with its readme per model.
 
